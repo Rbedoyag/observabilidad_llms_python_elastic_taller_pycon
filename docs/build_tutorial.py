@@ -1,8 +1,10 @@
 """Genera el TUTORIAL.pdf paso a paso del taller con branding NowBit.
 
-Reutiliza los helpers de marca de brand_pdf.py. Los screenshots reales
-(Elastic/Kibana) se agregan en docs/images/ durante el ensayo; si faltan, se
-inserta un marcador visible.
+Estructura del taller (4 partes):
+  1. Teoria (presentacion) — el asistente solo escucha.
+  2. Demo del ponente — el asistente solo observa.
+  3. Hands-on (este PDF) — el asistente construye con mock.
+  4. Cierre / Q&A.
 
 Uso:
     python docs/build_tutorial.py
@@ -42,28 +44,46 @@ FONTS = register_fonts()
 def _styles() -> dict[str, ParagraphStyle]:
     gray, teal = BRAND["gray"], BRAND["teal"]
     return {
-        "title": ParagraphStyle("title", fontName=FONTS["bold"], fontSize=24,
-                                textColor=gray, leading=28, alignment=TA_CENTER),
-        "subtitle": ParagraphStyle("subtitle", fontName=FONTS["regular"], fontSize=13,
-                                   textColor=teal, leading=18, alignment=TA_CENTER),
-        "h1": ParagraphStyle("h1", fontName=FONTS["bold"], fontSize=17,
-                             textColor=gray, leading=22, spaceBefore=6, spaceAfter=6),
-        "h2": ParagraphStyle("h2", fontName=FONTS["bold"], fontSize=13,
-                             textColor=gray, leading=17, spaceBefore=8, spaceAfter=4),
-        "body": ParagraphStyle("body", fontName=FONTS["regular"], fontSize=10.5,
-                               textColor=gray, leading=15, spaceAfter=4),
-        "bullet": ParagraphStyle("bullet", fontName=FONTS["regular"], fontSize=10.5,
-                                 textColor=gray, leading=15, leftIndent=14, spaceAfter=2),
-        "code": ParagraphStyle("code", fontName="Courier", fontSize=9.5,
-                               textColor=gray, backColor=BRAND["gray_light"],
-                               leading=13, leftIndent=6, spaceBefore=4, spaceAfter=6,
-                               borderPadding=6),
-        "check": ParagraphStyle("check", fontName=FONTS["bold"], fontSize=10.5,
-                                textColor=teal, leading=15, spaceBefore=4, spaceAfter=8,
-                                leftIndent=6),
-        "note": ParagraphStyle("note", fontName=FONTS["regular"], fontSize=9.5,
-                               textColor=BRAND["gray_mid"], leading=13,
-                               backColor="#F6F6F7", borderPadding=6, spaceAfter=6),
+        "title": ParagraphStyle(
+            "title", fontName=FONTS["bold"], fontSize=24,
+            textColor=gray, leading=28, alignment=TA_CENTER,
+        ),
+        "subtitle": ParagraphStyle(
+            "subtitle", fontName=FONTS["regular"], fontSize=13,
+            textColor=teal, leading=18, alignment=TA_CENTER,
+        ),
+        "h1": ParagraphStyle(
+            "h1", fontName=FONTS["bold"], fontSize=17,
+            textColor=gray, leading=22, spaceBefore=6, spaceAfter=6,
+        ),
+        "h2": ParagraphStyle(
+            "h2", fontName=FONTS["bold"], fontSize=13,
+            textColor=gray, leading=17, spaceBefore=8, spaceAfter=4,
+        ),
+        "body": ParagraphStyle(
+            "body", fontName=FONTS["regular"], fontSize=10.5,
+            textColor=gray, leading=15, spaceAfter=4,
+        ),
+        "bullet": ParagraphStyle(
+            "bullet", fontName=FONTS["regular"], fontSize=10.5,
+            textColor=gray, leading=15, leftIndent=14, spaceAfter=2,
+        ),
+        "code": ParagraphStyle(
+            "code", fontName="Courier", fontSize=9.5,
+            textColor=gray, backColor=BRAND["gray_light"],
+            leading=13, leftIndent=6, spaceBefore=4, spaceAfter=6,
+            borderPadding=6,
+        ),
+        "check": ParagraphStyle(
+            "check", fontName=FONTS["bold"], fontSize=10.5,
+            textColor=teal, leading=15, spaceBefore=4, spaceAfter=8,
+            leftIndent=6,
+        ),
+        "note": ParagraphStyle(
+            "note", fontName=FONTS["regular"], fontSize=9.5,
+            textColor=BRAND["gray_mid"], leading=13,
+            backColor="#F6F6F7", borderPadding=6, spaceAfter=6,
+        ),
     }
 
 
@@ -81,7 +101,6 @@ def _check(story, style, text):
 
 
 def _screenshot(story, styles, filename, caption):
-    """Inserta una captura si existe; si no, un marcador visible."""
     path = os.path.join(IMAGES, filename)
     if os.path.isfile(path):
         img = Image(path)
@@ -96,6 +115,13 @@ def _screenshot(story, styles, filename, caption):
     story.append(Spacer(1, 6))
 
 
+def _table(story, data, widths=None):
+    table = Table(data, colWidths=widths or [2.4 * inch, 4.0 * inch])
+    table.setStyle(TableStyle(table_style(FONTS, len(data[0]))))
+    story.append(table)
+    story.append(Spacer(1, 10))
+
+
 def build() -> str:
     styles = _styles()
     story: list = []
@@ -107,15 +133,35 @@ def build() -> str:
         logo.drawWidth = 2.2 * inch
         logo.drawHeight = logo.imageHeight * ratio
         logo.hAlign = "CENTER"
-        story.append(Spacer(1, 1.2 * inch))
+        story.append(Spacer(1, 1.0 * inch))
         story.append(logo)
-    story.append(Spacer(1, 0.5 * inch))
+    story.append(Spacer(1, 0.4 * inch))
     _p(story, styles["title"], "Tu LLM esta sangrando dinero<br/>y Python puede pararlo")
-    story.append(Spacer(1, 0.2 * inch))
-    _p(story, styles["subtitle"], "Taller PyCon Colombia &middot; Observabilidad de LLM con Python + Elastic")
     story.append(Spacer(1, 0.15 * inch))
+    _p(
+        story, styles["subtitle"],
+        "Taller PyCon Colombia &middot; Observabilidad de LLM con Python + Elastic",
+    )
+    story.append(Spacer(1, 0.1 * inch))
     _p(story, styles["subtitle"], "Ponente: Roberto Bedoya")
+    story.append(Spacer(1, 0.3 * inch))
+    _p(story, styles["body"],
+       "<para alignment='center'>Guia del asistente (Parte 3 &mdash; Hands-on).<br/>"
+       "La teoria y la demo en vivo las hace el ponente; tu construyes el torniquete.</para>")
     story.append(PageBreak())
+
+    # --- Como esta organizado el taller ---
+    _p(story, styles["h1"], "Como esta organizado el taller (120 min)")
+    _table(story, [
+        ["Parte", "Que pasa", "Tu rol"],
+        ["1. Teoria (~32 min)", "Presentacion: diagnostico de los 3 sangrados", "Escuchas"],
+        ["2. Demo (~8 min)", "El ponente corre un LLM local y lo muestra en Kibana", "Observas"],
+        ["3. Hands-on (~65 min)", "Completas TODOs con mock (+ Elastic opcional)", "Construyes"],
+        ["4. Cierre (~15 min)", "Q&A, rezagados y camino a produccion", "Preguntas"],
+    ], widths=[1.7 * inch, 2.8 * inch, 1.9 * inch])
+    _p(story, styles["note"],
+       "<b>Importante:</b> no necesitas instalar Ollama ni un modelo local. "
+       "La demo con LLM real la hace el ponente. Tu trabajas en modo <b>mock</b>.")
 
     # --- Que vas a construir ---
     _p(story, styles["h1"], "Que vas a construir")
@@ -131,9 +177,20 @@ def build() -> str:
     ])
     story.append(PageBreak())
 
+    # --- Parte 2 (solo observar) ---
+    _p(story, styles["h1"], "Parte 2 &middot; Demo del ponente (solo observas)")
+    _p(story, styles["body"],
+       "El ponente corre <font face='Courier'>python src/demo_live.py</font> en su laptop "
+       "(Ollama o mock) y muestra en Kibana: costo, PII redactada, latencia y calidad.")
+    _bullets(story, styles["bullet"], [
+        "Veras un LLM real (o mock) pasar por la misma tuberia que tu vas a construir.",
+        "No copies credenciales del proyector. No instales modelos en este momento.",
+        "Tu momento llega en la Parte 3 con el modo mock.",
+    ])
+
     # --- Bloque 0 ---
-    _p(story, styles["h1"], "Bloque 0 &middot; Verificacion de ambiente")
-    _p(story, styles["body"], "Todo el taller funciona en modo <b>mock</b> sin credenciales.")
+    _p(story, styles["h1"], "Parte 3 &middot; Bloque 0 &mdash; Verificacion de ambiente")
+    _p(story, styles["body"], "Todo el hands-on funciona en modo <b>mock</b> sin credenciales.")
     _p(story, styles["code"],
        "python -m venv .venv<br/>"
        "pip install -r requirements.txt<br/>"
@@ -147,12 +204,15 @@ def build() -> str:
     _p(story, styles["h1"], "Bloque 1 &middot; Elastic Cloud y el indice")
     _bullets(story, styles["bullet"], [
         "Crea/entra a tu cuenta trial de Elastic Cloud.",
-        "Copia el <b>Cloud ID</b> (Deployment &gt; Manage) y crea una <b>API Key</b> (Kibana &gt; Security).",
+        "Copia el <b>Cloud ID</b> (Deployment &gt; Manage) y crea una <b>API Key</b> "
+        "(Kibana &gt; Security).",
     ])
     _p(story, styles["h2"], "TODO #1 &middot; Credenciales en .env")
     _p(story, styles["code"], "ELASTIC_CLOUD_ID=...<br/>ELASTIC_API_KEY=...")
     _screenshot(story, styles, "elastic-credentials.png", "Donde encontrar Cloud ID y API Key")
     _check(story, styles["check"], "el indice 'llm-observability' aparece en Kibana con su mapping.")
+    _p(story, styles["note"],
+       "Sin Elastic? Sigue en mock: los eventos se imprimen en consola. No te detengas.")
     story.append(PageBreak())
 
     # --- Bloque 2 ---
@@ -196,32 +256,32 @@ def build() -> str:
     _screenshot(story, styles, "kibana-dashboard.png", "Dashboard final con tus datos")
     _check(story, styles["check"], "ves tu propio dashboard con TUS datos de simulacion.")
 
-    # --- Atajos de tiempo ---
+    # --- Atajos ---
     _p(story, styles["h1"], "Atajos de seguridad de tiempo")
-    atajos = [
+    _table(story, [
         ["Si vas atrasado en...", "Atajo disponible"],
-        ["Bloque 1 (Elastic)", "Usar indice pre-creado via script"],
-        ["Bloque 2 (backend)", "Descomentar la solucion (rama solution)"],
+        ["Bloque 1 (Elastic)", "Quedate en mock; no bloquea el resto"],
+        ["Bloque 2 (backend)", "Rama solution: git switch solution"],
         ["Bloque 4 (dashboard)", "Importar el .ndjson pre-armado"],
         ["Todo el lab", "Seguir el hilo en la rama solution"],
-    ]
-    _table(story, atajos)
+    ])
 
-    # --- Errores comunes ---
+    # --- Errores ---
     _p(story, styles["h1"], "Errores comunes y solucion")
-    errores = [
+    _table(story, [
         ["Sintoma", "Solucion"],
         ["ModuleNotFoundError", "pip install -r requirements.txt en el venv activo"],
-        ["No conecta a Elastic", "Revisa Cloud ID / API Key en .env; usa modo mock si falla"],
+        ["No conecta a Elastic", "Revisa Cloud ID / API Key; sigue en mock si falla"],
         ["cost_usd = 0", "Falta completar el TODO #2 en observer.py"],
         ["No detecta PII", "Falta completar el TODO #5 en decision_engine.py"],
-    ]
-    _table(story, errores)
+        ["Quiero Ollama", "Opcional DESPUES del taller: LLM_PROVIDER=ollama en .env"],
+    ])
 
-    # --- Produccion ---
-    _p(story, styles["h1"], "De laboratorio a produccion")
+    # --- Parte 4 ---
+    _p(story, styles["h1"], "Parte 4 &middot; De laboratorio a produccion")
     _bullets(story, styles["bullet"], [
-        "Cambiar a un LLM real (OpenAI/Anthropic/Bedrock) es cambiar una sola funcion.",
+        "Cambiar a un LLM real (OpenAI/Anthropic/Bedrock/Ollama) es cambiar el provider "
+        "en .env (y, si aplica, una sola funcion).",
         "En produccion: volumen, seguridad de credenciales, retencion y APM + OpenTelemetry.",
         "Recursos: repo del taller, documentacion de Elastic y la comunidad.",
     ])
@@ -229,13 +289,6 @@ def build() -> str:
 
     _render(story)
     return OUTPUT
-
-
-def _table(story, data):
-    table = Table(data, colWidths=[2.4 * inch, 4.0 * inch])
-    table.setStyle(TableStyle(table_style(FONTS, 2)))
-    story.append(table)
-    story.append(Spacer(1, 10))
 
 
 def _render(story):
