@@ -4,6 +4,17 @@ Repositorio del taller de **PyCon Colombia** (ponente: Roberto Bedoya). Construy
 
 > La narrativa: un LLM en producción sangra dinero de 3 formas —tokens desperdiciados, fallos silenciosos y riesgos de seguridad— y Python + Elastic son el torniquete.
 
+## Cómo está organizado el taller (120 min)
+
+| Parte | Qué pasa | Tu rol |
+| --- | --- | --- |
+| 1. Teoría (~32 min) | Presentación: diagnóstico de los 3 sangrados | Escuchas |
+| 2. Demo (~8 min) | El ponente corre un LLM local y lo muestra en Kibana | Observas |
+| 3. Hands-on (~65 min) | Completas los `# TODO` con **mock** (+ Elastic opcional) | Construyes |
+| 4. Cierre (~15 min) | Q&A y camino a producción | Preguntas |
+
+**No necesitas instalar Ollama** para el taller. La demo con LLM real la hace el ponente; tú trabajas en modo `mock`.
+
 ## Qué vas a construir
 
 ```
