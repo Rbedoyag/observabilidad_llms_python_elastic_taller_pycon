@@ -1,0 +1,33 @@
+# Entorno local OPCIONAL: Elasticsearch + Kibana 8.x en un solo nodo.
+# La ruta recomendada del taller usa Elastic Cloud (trial) o el modo mock,
+# asi que este compose es solo para quien prefiera trabajar 100% local.
+#
+#   Levantar:  docker compose up -d
+#   Kibana:    http://localhost:5601
+#   Detener:   docker compose down
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.1
+    container_name: taller-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false   # Solo para el lab local; NUNCA en produccion.
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.1
+    container_name: taller-kibana
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"

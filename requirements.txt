@@ -1,0 +1,13 @@
+# Núcleo del lab (ruta mock funciona solo con estos)
+python-dotenv==1.0.1
+colorama==0.4.6
+
+# Elastic (Bloques 1, 2 y 4) — opcional para la ruta mock
+elasticsearch==8.15.1
+
+# Llamadas HTTP (Ollama / APIs de LLM reales) — opcional
+requests==2.32.3
+
+# Generación del TUTORIAL.pdf y figuras (docs)
+reportlab==4.2.5
+matplotlib==3.9.2
