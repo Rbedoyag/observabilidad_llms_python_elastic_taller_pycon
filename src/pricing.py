@@ -41,6 +41,8 @@ PRICING: dict[str, dict[str, Price]] = {
     # Ollama corre local: sin costo de API (se mide igual para comparar).
     "ollama": {
         "llama3": Price(0.0, 0.0),
+        "llama3.2:1b": Price(0.0, 0.0),
+        "llama3.2:3b": Price(0.0, 0.0),
     },
 }
 

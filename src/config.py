@@ -43,7 +43,7 @@ class Settings:
 
     # Ollama (opcional)
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip()
-    ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3").strip()
+    ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2:1b").strip()
 
     # Umbrales del motor de decision.
     # El umbral de costo es bajo a proposito para que el demo lo dispare;
