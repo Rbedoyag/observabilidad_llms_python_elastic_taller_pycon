@@ -43,18 +43,24 @@ class Observer:
 
     def process(self, result: LLMResponse) -> dict[str, Any]:
         """Instrumenta un resultado del LLM y lo indexa. Devuelve el documento."""
-        # --- TODO #2: tokens y costo ---
-        prompt_tokens = result.prompt_tokens or count_tokens(result.prompt)
-        completion_tokens = result.completion_tokens or count_tokens(result.response)
-        total_tokens = prompt_tokens + completion_tokens
-        cost_usd = estimate_cost(
-            result.provider, result.model, prompt_tokens, completion_tokens
-        )
+        # TODO #2: calcula prompt_tokens, completion_tokens, total_tokens y cost_usd.
+        #          Pista: usa count_tokens(...) para el mock y estimate_cost(provider,
+        #          model, prompt_tokens, completion_tokens) de pricing.
+        #          Si el proveedor ya reporta tokens (result.prompt_tokens), usalos.
+        #          Checkpoint: al correr run_simulation.py deberias ver cost > 0.
+        prompt_tokens = 0        # <- reemplaza
+        completion_tokens = 0    # <- reemplaza
+        total_tokens = 0         # <- reemplaza
+        cost_usd = 0.0           # <- reemplaza
 
         # --- Bloque 3: decisiones que frenan el sangrado ---
         decision = self.engine.evaluate(result, cost_usd)
 
-        # --- TODO #3: armar el documento (esquema canonico) e indexar ---
+        # TODO #3: arma el documento con el ESQUEMA CANONICO (ver schema.py) a partir
+        #          de result y decision, y luego indexalo con self.client.index_event.
+        #          Reemplaza los None mapeando los campos de 'decision'.
+        #          Usa decision.redacted_prompt como campo 'prompt' (PII redactada).
+        #          Checkpoint: deberias ver los eventos llegar a Elastic/al mock.
         doc: dict[str, Any] = {
             "model": result.model,
             "provider": result.provider,
@@ -64,12 +70,12 @@ class Observer:
             "cost_usd": cost_usd,
             "latency_ms": round(result.latency_ms, 2),
             "user_id": result.user_id,
-            "has_pii": decision.has_pii,
-            "pii_types": decision.pii_types,
-            "quality_flag": decision.quality_flag,
-            "cost_alert": decision.cost_alert,
-            "latency_alert": decision.latency_alert,
-            "prompt": decision.redacted_prompt,
+            "has_pii": None,          # <- de decision
+            "pii_types": None,        # <- de decision
+            "quality_flag": None,     # <- de decision
+            "cost_alert": None,       # <- de decision
+            "latency_alert": None,    # <- de decision
+            "prompt": None,           # <- usa decision.redacted_prompt
             "response": result.response,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }

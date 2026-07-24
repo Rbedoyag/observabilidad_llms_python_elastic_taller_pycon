@@ -42,25 +42,18 @@ class DecisionEngine:
     def evaluate(self, result: LLMResponse, cost_usd: float) -> Decision:
         decision = Decision(redacted_prompt=result.prompt)
 
-        # --- TODO #4: regla de costo acumulado ---
-        self.cumulative_cost += cost_usd
-        if self.cumulative_cost >= settings.cost_alert_threshold_usd:
-            decision.cost_alert = True
+        # TODO #4: regla de costo. Acumula cost_usd en self.cumulative_cost y, si
+        #          supera settings.cost_alert_threshold_usd, pon decision.cost_alert = True.
+        #          Checkpoint: al pasar el umbral, "Alertas de costo" en el resumen sube.
 
-        # --- TODO #5: deteccion de PII + redaccion del prompt ---
-        redacted = result.prompt
-        for pii_type, pattern in _PII_PATTERNS.items():
-            if pattern.search(redacted):
-                decision.pii_types.append(pii_type)
-                redacted = pattern.sub(f"[{pii_type.upper()}_REDACTED]", redacted)
-        decision.has_pii = bool(decision.pii_types)
-        decision.redacted_prompt = redacted
+        # TODO #5: detecta PII recorriendo _PII_PATTERNS sobre result.prompt.
+        #          Por cada patron que aparezca: agrega el tipo a decision.pii_types y
+        #          redacta el texto (pattern.sub(...)). Luego set has_pii y redacted_prompt.
+        #          Checkpoint: las consultas con email/telefono/cedula marcan has_pii=True.
 
-        # --- TODO #6: flags de latencia alta y respuesta de baja calidad ---
-        if result.latency_ms > settings.latency_alert_ms:
-            decision.latency_alert = True
-        if self._looks_low_quality(result.response):
-            decision.quality_flag = "suspect_low_quality"
+        # TODO #6: si result.latency_ms > settings.latency_alert_ms -> latency_alert = True.
+        #          Si _looks_low_quality(result.response) -> quality_flag = "suspect_low_quality".
+        #          Checkpoint: la consulta lenta marca latency_alert y la evasiva, baja calidad.
 
         return decision
 
