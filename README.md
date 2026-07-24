@@ -43,7 +43,8 @@ Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin El
 | `src/decision_engine.py` | Motor que frena el sangrado |
 | `src/run_simulation.py` | Script principal |
 | `dashboards/llm_observability.ndjson` | Dashboard de Kibana pre-armado |
-| `docs/` | TUTORIAL.pdf y sus recursos |
+| `TUTORIAL.pdf` | Guía paso a paso (entregable clave) |
+| `docs/` | Generadores del tutorial/diagramas y recursos |
 | `brand/` | Identidad visual NowBit |
 
 ## Ramas
@@ -60,4 +61,12 @@ Cambiar a un LLM real (OpenAI, Anthropic, Bedrock) es cambiar **una sola funció
 
 ## Guía paso a paso
 
-El **TUTORIAL.pdf** (en `docs/`) te lleva bloque por bloque, a prueba de principiantes, con capturas y checkpoints.
+El **TUTORIAL.pdf** (en la raíz) te lleva bloque por bloque, a prueba de principiantes, con capturas y checkpoints.
+
+Para regenerar los artefactos de documentación:
+
+```bash
+python docs/build_diagram.py    # diagrama de arquitectura
+python dashboards/build_dashboard.py  # dashboard de Kibana (.ndjson)
+python docs/build_tutorial.py   # TUTORIAL.pdf
+```
