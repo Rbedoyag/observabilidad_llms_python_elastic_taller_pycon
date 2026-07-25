@@ -78,8 +78,9 @@ def _describe_actions(doc: dict) -> list[str]:
         actions.append(f"[PII]      bloqueado y redactado: {tipos}")
     if doc.get("latency_alert"):
         actions.append(f"[LATENCIA] alerta: {doc.get('latency_ms')} ms")
-    if doc.get("quality_flag", "ok") != "ok":
-        actions.append(f"[CALIDAD]  {doc.get('quality_flag')}")
+    quality = doc.get("quality_flag")
+    if quality and quality != "ok":
+        actions.append(f"[CALIDAD]  {quality}")
     return actions
 
 
