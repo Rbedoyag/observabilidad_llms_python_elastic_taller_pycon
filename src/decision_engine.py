@@ -14,7 +14,8 @@ y aplica 3 reglas, una por cada sangrado, con una accion concreta:
 Cada decision viaja al indice como un campo mas: no es solo una alerta en
 consola, queda registrada -> trazabilidad de la accion (quien, cuando, por que).
 
-Aqui completas los TODO #4, #5 y #6.
+>>> Abrir en el taller (Bloque 3): recorrer evaluate() y completar TODO #4, #5 y #6.
+    Señalar: regla -> accion -> campo que viaja a Elastic.
 """
 
 from __future__ import annotations
@@ -25,7 +26,8 @@ from dataclasses import dataclass, field
 from config import settings
 from llm_simulator import LLMResponse
 
-# Regex de PII (ejemplos didacticos sobre datos SINTETICOS).
+# Regex de PII (ejemplos didacticos sobre datos SINTETICOS del taller).
+# En produccion: Presidio, un clasificador, o un servicio dedicado — no solo regex.
 _PII_PATTERNS: dict[str, re.Pattern[str]] = {
     "email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
     "phone": re.compile(r"\b3\d{9}\b"),  # celular colombiano: 10 digitos, inicia en 3
@@ -35,7 +37,10 @@ _PII_PATTERNS: dict[str, re.Pattern[str]] = {
 
 @dataclass
 class Decision:
-    """Resultado de evaluar un request."""
+    """Resultado de evaluar un request: las ACCIONES que tomo el motor.
+
+    Estos campos se copian tal cual al documento indexado (esquema canonico).
+    """
 
     has_pii: bool = False
     pii_types: list[str] = field(default_factory=list)
@@ -46,12 +51,17 @@ class Decision:
 
 
 class DecisionEngine:
-    """Aplica las reglas que frenan el sangrado y mantiene el costo acumulado."""
+    """Aplica las reglas que frenan el sangrado y mantiene el costo acumulado.
+
+    El estado (cumulative_cost) vive entre requests: por eso una alerta de costo
+    puede dispararse en el request N aunque cada request individual sea barato.
+    """
 
     def __init__(self) -> None:
         self.cumulative_cost: float = 0.0
 
     def evaluate(self, result: LLMResponse, cost_usd: float) -> Decision:
+        """3 reglas -> 3 acciones. Completa los TODO; cada accion viaja al indice."""
         decision = Decision(redacted_prompt=result.prompt)
 
         # --- Sangrado #1: costo acumulado -> alerta de costo ---
@@ -62,7 +72,8 @@ class DecisionEngine:
         # --- Sangrado #3: PII -> marca, clasifica y REDACTA el prompt ---
         # TODO #5: detecta PII recorriendo _PII_PATTERNS sobre result.prompt.
         #          Por cada patron que aparezca: agrega el tipo a decision.pii_types y
-        #          redacta el texto (pattern.sub(...)). Luego set has_pii y redacted_prompt.
+        #          redacta el texto (pattern.sub("[EMAIL_REDACTED]", ...)).
+        #          Luego set has_pii y redacted_prompt.
         #          Checkpoint: las consultas con email/telefono/cedula marcan has_pii=True.
 
         # --- Sangrado #2: latencia alta / baja calidad -> flags ---
@@ -74,7 +85,10 @@ class DecisionEngine:
 
     @staticmethod
     def _looks_low_quality(response: str) -> bool:
-        """Heuristica simple: respuestas vacias, muy cortas o evasivas."""
+        """Heuristica simple: respuestas vacias, muy cortas o evasivas.
+
+        En produccion: LLM-as-a-judge, evals con dataset fijo, etc.
+        """
         text = (response or "").strip().lower()
         if len(text) < 15:
             return True

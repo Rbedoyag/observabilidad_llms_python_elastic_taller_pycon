@@ -4,6 +4,10 @@ Flujo: crea el cliente (Elastic o mock) -> asegura el indice -> envuelve el
 simulador con el observer -> corre consultas normales y problematicas ->
 imprime un resumen. Cada evento queda indexado con sus decisiones.
 
+>>> Abrir en el taller (Bloques 2 y 3): este es el "cableado" del sistema.
+    Señalar la linea: observed_simulate = observer.observe(simulate)
+    Luego: las flechas "->" en consola = acciones del motor (no solo metricas).
+
 Uso:
     python src/run_simulation.py
     python src/run_simulation.py --normal 8   (cantidad de consultas normales)
@@ -37,12 +41,16 @@ def main() -> int:
 
     print("== Simulacion de observabilidad de LLM ==\n")
 
+    # 1) Destino de datos: Elastic Cloud o cliente en memoria (mismo contrato).
     client = get_client()
     client.ensure_index()
+    # 2) Motor que DECIDE (estado: costo acumulado entre requests).
     engine = DecisionEngine()
+    # 3) Observador que CAPTURA y pide decisiones al motor.
     observer = Observer(client, engine)
 
-    # El observer envuelve al simulador sin cambiar su logica (captura no intrusiva).
+    # 4) Captura no intrusiva: simulate() no se reescribe; se envuelve.
+    #    observed_simulate(prompt) = simulate(prompt) + process(...) + index.
     observed_simulate = observer.observe(simulate)
 
     docs = []

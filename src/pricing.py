@@ -66,10 +66,16 @@ def estimate_cost(
 ) -> float:
     """Costo estimado en USD de un request segun tokens de entrada y salida.
 
-    Ollama no factura: se calcula un costo equivalente con precios gpt-4o
-    para que el panel de costo del taller no quede en cero.
+    Formula (decirla en voz alta en el Bloque 2):
+        cost = (prompt_tokens/1000) * precio_input
+             + (completion_tokens/1000) * precio_output
+
+    Ollama no factura de verdad: usamos un costo equivalente (gpt-4o) para que
+    el panel de Kibana muestre curva de gasto. En la demo dilo: "tokens/latencia
+    son reales; el costo es de referencia para ilustrar".
     """
     price = get_price(provider, model)
+    # Proveedor local o precio 0 -> sombra de nube para el dashboard.
     if provider == "ollama" or (
         price.input_per_1k == 0.0 and price.output_per_1k == 0.0
     ):
