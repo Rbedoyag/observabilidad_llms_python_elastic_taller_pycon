@@ -50,14 +50,49 @@ def main() -> int:
     print("\n-- Consultas normales --")
     for _ in range(args.normal):
         prompt = random.choice(NORMAL_PROMPTS)
-        docs.append(observed_simulate(prompt))
+        doc = observed_simulate(prompt)
+        docs.append(doc)
+        _print_request(doc)
 
     print("\n-- Consultas problematicas (inyectadas) --")
     for case in PROBLEMATIC_PROMPTS:
-        docs.append(observed_simulate(case["prompt"], scenario=case["scenario"]))
+        doc = observed_simulate(case["prompt"], scenario=case["scenario"])
+        docs.append(doc)
+        _print_request(doc)
 
     _print_summary(docs, engine)
     return 0
+
+
+def _describe_actions(doc: dict) -> list[str]:
+    """Traduce los campos de decision a las ACCIONES que tomo el motor.
+
+    Aqui se hace visible el corazon de la charla: Python no solo observo,
+    DECIDIO y actuo. Cada accion corresponde a uno de los 3 sangrados.
+    """
+    actions: list[str] = []
+    if doc.get("cost_alert"):
+        actions.append("[COSTO]    alerta: costo acumulado supera el umbral")
+    if doc.get("has_pii"):
+        tipos = ", ".join(doc.get("pii_types") or []) or "desconocido"
+        actions.append(f"[PII]      bloqueado y redactado: {tipos}")
+    if doc.get("latency_alert"):
+        actions.append(f"[LATENCIA] alerta: {doc.get('latency_ms')} ms")
+    quality = doc.get("quality_flag")
+    if quality and quality != "ok":
+        actions.append(f"[CALIDAD]  {quality}")
+    return actions
+
+
+def _print_request(doc: dict) -> None:
+    """Imprime una linea por request y, debajo, las acciones del motor."""
+    model = doc.get("model", "?")
+    tokens = doc.get("total_tokens", 0)
+    cost = doc.get("cost_usd", 0.0) or 0.0
+    latency = doc.get("latency_ms", 0)
+    print(f"  [{model}] {tokens} tok - ${cost:.5f} - {latency} ms")
+    for action in _describe_actions(doc):
+        print(f"      -> {action}")
 
 
 def _print_summary(docs: list[dict], engine: DecisionEngine) -> None:
