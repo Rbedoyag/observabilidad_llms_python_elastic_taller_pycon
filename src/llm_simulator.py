@@ -136,7 +136,13 @@ def _call_real_llm(prompt: str) -> LLMResponse:
 
 
 def simulate(prompt: str, scenario: str | None = None) -> LLMResponse:
-    """Genera una respuesta para el prompt dado (mock u Ollama segun config)."""
+    """Genera una respuesta para el prompt dado (mock u Ollama segun config).
+
+    >>> Abrir en el taller (Bloque 2): UN solo punto de cambio de proveedor.
+        Si LLM_PROVIDER=ollama -> llama al modelo local.
+        Si no -> mock didactico (sin red, sin costo real).
+        En produccion: aqui iria OpenAI / Anthropic / Bedrock.
+    """
     if settings.provider == "ollama":
         return _call_real_llm(prompt)
 
