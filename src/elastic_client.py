@@ -1,9 +1,8 @@
-"""Bloque 1 - Conexion a Elastic e indexado de eventos.
+"""Rama mock-only - Cliente de eventos SIN dependencias pesadas.
 
-Expone una interfaz unica (get_client / ensure_index / index_event) que funciona
-en dos modos:
-  - Real: contra Elastic Cloud, si hay credenciales en .env (TODO #1).
-  - Mock: en memoria, para trabajar sin credenciales (ruta a prueba de principiantes).
+Plan B para quien no pudo configurar Elastic: todo corre en memoria. Mantiene
+la MISMA interfaz que la rama principal (ensure_index / index_event), asi que
+el resto del codigo no cambia.
 """
 
 from __future__ import annotations
@@ -11,7 +10,6 @@ from __future__ import annotations
 from typing import Any, Protocol
 
 from config import settings
-from schema import INDEX_MAPPING
 
 
 class EventClient(Protocol):
@@ -23,7 +21,7 @@ class EventClient(Protocol):
 
 
 class MockElasticClient:
-    """Cliente en memoria: guarda eventos y los muestra. Sin dependencias externas."""
+    """Cliente en memoria: guarda eventos y los muestra."""
 
     def __init__(self, index: str) -> None:
         self.index = index
@@ -42,40 +40,11 @@ class MockElasticClient:
         )
 
 
-class RealElasticClient:
-    """Cliente contra Elastic Cloud usando Cloud ID + API Key."""
-
-    def __init__(self, index: str) -> None:
-        from elasticsearch import Elasticsearch
-
-        self.index = index
-        self.client = Elasticsearch(
-            cloud_id=settings.elastic_cloud_id,
-            api_key=settings.elastic_api_key,
-            request_timeout=30,
-        )
-
-    def ensure_index(self) -> None:
-        """Crea el indice con el mapping canonico si aun no existe (idempotente)."""
-        if self.client.indices.exists(index=self.index):
-            print(f"[elastic] Indice '{self.index}' ya existe.")
-            return
-        self.client.indices.create(index=self.index, body=INDEX_MAPPING)
-        print(f"[elastic] Indice '{self.index}' creado con el mapping canonico.")
-
-    def index_event(self, doc: dict[str, Any]) -> None:
-        self.client.index(index=self.index, document=doc)
-
-
 def get_client() -> EventClient:
-    """Devuelve el cliente real si Elastic esta configurado; si no, el mock.
+    """En la rama mock-only siempre se usa el cliente en memoria.
 
-    >>> Abrir en el taller (Bloque 1): esta funcion es el plan B automatico.
-        Misma interfaz (ensure_index / index_event) en ambos modos.
-        El resto del codigo NO pregunta si hay Elastic: solo llama al cliente.
+    >>> Abrir en el taller (Bloque 1, plan B): misma interfaz que main
+        (ensure_index / index_event). El resto del codigo no pregunta si hay Elastic.
     """
-    if settings.elastic_configured:
-        print("[elastic] Credenciales detectadas: usando Elastic Cloud.")
-        return RealElasticClient(settings.elastic_index)
-    print("[mock] Sin credenciales de Elastic: usando cliente en memoria.")
+    print("[mock] Rama mock-only: usando cliente en memoria (sin Elastic).")
     return MockElasticClient(settings.elastic_index)
