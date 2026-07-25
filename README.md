@@ -54,6 +54,7 @@ Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin El
 | `src/decision_engine.py` | Motor que frena el sangrado |
 | `src/run_simulation.py` | Script principal |
 | `dashboards/llm_observability.ndjson` | Dashboard de Kibana pre-armado |
+| `dashboards/README.md` | Cómo importar el dashboard y crear el Data view |
 | `TUTORIAL.pdf` | Guía paso a paso (entregable clave) |
 | `docs/` | Generadores del tutorial/diagramas y recursos |
 | `brand/` | Identidad visual NowBit |
