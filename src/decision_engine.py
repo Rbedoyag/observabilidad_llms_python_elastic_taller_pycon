@@ -1,8 +1,18 @@
 """Bloque 3 - El motor de decision que frena el sangrado.
 
-No solo observa: actua. Evalua cada request y decide si dispara alertas de
-costo, marca PII (y redacta el prompt), o senala latencia/calidad sospechosa.
-Cada decision viaja al indice como un campo mas -> trazabilidad de la accion.
+Este es el corazon del taller y del titulo: "Python puede pararlo".
+
+    El decorador (Bloque 2) OBSERVA.  Este motor DECIDE y ACTUA.
+
+Observar no basta: mirar la herida no la cierra. El motor evalua cada request
+y aplica 3 reglas, una por cada sangrado, con una accion concreta:
+
+    Sangrado #1  Tokens      costo acumulado >= umbral   -> cost_alert
+    Sangrado #2  Fallos      latencia alta / mala calidad -> latency_alert + quality_flag
+    Sangrado #3  Seguridad   regex detecta PII           -> has_pii + REDACTA el prompt
+
+Cada decision viaja al indice como un campo mas: no es solo una alerta en
+consola, queda registrada -> trazabilidad de la accion (quien, cuando, por que).
 """
 
 from __future__ import annotations
@@ -40,14 +50,19 @@ class DecisionEngine:
         self.cumulative_cost: float = 0.0
 
     def evaluate(self, result: LLMResponse, cost_usd: float) -> Decision:
+        """3 reglas -> 3 acciones. Cada accion se escribe en la Decision y luego
+        viaja al indice como un campo (trazabilidad)."""
         decision = Decision(redacted_prompt=result.prompt)
 
-        # --- TODO #4: regla de costo acumulado ---
+        # --- Sangrado #1 (TODO #4): costo acumulado -> alerta de costo ---
+        # El motor lleva la cuenta entre requests; al cruzar el umbral, actua.
         self.cumulative_cost += cost_usd
         if self.cumulative_cost >= settings.cost_alert_threshold_usd:
             decision.cost_alert = True
 
-        # --- TODO #5: deteccion de PII + redaccion del prompt ---
+        # --- Sangrado #3 (TODO #5): PII -> marca, clasifica y REDACTA ---
+        # No basta con detectar: el prompt se reescribe redactado antes de
+        # indexarlo, para no persistir datos personales (Ley 1581 / OWASP LLM02).
         redacted = result.prompt
         for pii_type, pattern in _PII_PATTERNS.items():
             if pattern.search(redacted):
@@ -56,7 +71,7 @@ class DecisionEngine:
         decision.has_pii = bool(decision.pii_types)
         decision.redacted_prompt = redacted
 
-        # --- TODO #6: flags de latencia alta y respuesta de baja calidad ---
+        # --- Sangrado #2 (TODO #6): latencia alta / baja calidad -> flags ---
         if result.latency_ms > settings.latency_alert_ms:
             decision.latency_alert = True
         if self._looks_low_quality(result.response):
