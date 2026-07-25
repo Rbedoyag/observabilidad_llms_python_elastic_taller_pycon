@@ -41,7 +41,12 @@ class Observer:
 
         return wrapper
 
-    def process(self, result: LLMResponse) -> dict[str, Any]:
+    def process(
+        self,
+        result: LLMResponse,
+        *,
+        timestamp: str | None = None,
+    ) -> dict[str, Any]:
         """Instrumenta un resultado del LLM y lo indexa. Devuelve el documento."""
         # --- TODO #2: tokens y costo ---
         prompt_tokens = result.prompt_tokens or count_tokens(result.prompt)
@@ -71,7 +76,7 @@ class Observer:
             "latency_alert": decision.latency_alert,
             "prompt": decision.redacted_prompt,
             "response": result.response,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": timestamp or datetime.now(timezone.utc).isoformat(),
         }
         self.client.index_event(doc)
         return doc

@@ -1,20 +1,15 @@
-"""Genera el dashboard de Kibana (llm_observability.ndjson) de forma reproducible.
+"""Genera el dashboard de Kibana (llm_observability.ndjson).
 
-Produce objetos guardados Kibana 8.x+:
-  - data view / index-pattern sobre 'llm-observability'
-  - 4 visualizaciones (aggregation-based)
-  - 1 dashboard que las agrupa
+Layout tipo overview:
+  Fila 1 — 4 metric cards (costo total, tokens, p95, conteo PII)
+  Fila 2 — costo en el tiempo (area) + tokens por modelo (bar)
+  Fila 3 — flags de seguridad/calidad (tabla)
 
 Uso:
     python dashboards/build_dashboard.py
 
-Importante (ensayo real):
-  1. Primero crea el Data view a mano si el import no lo trae
-     (Stack Management > Data Views > index = llm-observability, time = timestamp).
-  2. Luego importa este .ndjson (Saved Objects > Import, allow overwrite).
-  3. Si ves 'indexPatternLoad requires the id argument', el Data view no esta
-     enlazado: crea el Data view y reconstruye los paneles (ver dashboards/README.md).
-  4. En el dashboard usa rango 'Last 24 hours' (no solo 15 minutes).
+Si el import deja paneles vacios: crea el Data view a mano y sigue
+dashboards/README.md (ruta Lens recomendada).
 """
 
 from __future__ import annotations
@@ -28,7 +23,14 @@ TIME_FIELD = "timestamp"
 CORE_VERSION = "8.15.1"
 INDEX_REF_NAME = "kibanaSavedObjectMeta.searchSourceJSON.index"
 
-# Formato moderno: indexRefName + reference tipada (evita indexPatternLoad sin id).
+# Paleta NowBit (referencia para quien arme en Lens a mano).
+NOWBIT = {
+    "teal": "#42BAC3",
+    "purple": "#644594",
+    "teal_dark": "#007079",
+    "gray": "#36454F",
+}
+
 _SEARCH_SOURCE = json.dumps(
     {
         "indexRefName": INDEX_REF_NAME,
@@ -50,12 +52,15 @@ def _index_pattern() -> dict:
             "title": INDEX_TITLE,
             "name": INDEX_TITLE,
             "timeFieldName": TIME_FIELD,
-            # Kibana refresca los campos al abrir el data view.
             "fields": "[]",
             "runtimeFieldMap": "{}",
             "allowNoIndex": True,
         },
     }
+
+
+def _index_ref() -> dict:
+    return {"name": INDEX_REF_NAME, "type": "index-pattern", "id": INDEX_ID}
 
 
 def _visualization(vis_id: str, title: str, vis_state: dict) -> dict:
@@ -72,121 +77,203 @@ def _visualization(vis_id: str, title: str, vis_state: dict) -> dict:
             "description": "",
             "kibanaSavedObjectMeta": {"searchSourceJSON": _SEARCH_SOURCE},
         },
-        "references": [
-            {
-                "name": INDEX_REF_NAME,
-                "type": "index-pattern",
-                "id": INDEX_ID,
-            }
-        ],
+        "references": [_index_ref()],
     }
 
 
-def _visualizations() -> list[dict]:
-    cost_over_time = {
-        "type": "line",
-        "aggs": [
-            {
-                "id": "1",
-                "enabled": True,
-                "type": "sum",
-                "schema": "metric",
-                "params": {"field": "cost_usd"},
-            },
-            {
-                "id": "2",
-                "enabled": True,
-                "type": "date_histogram",
-                "schema": "segment",
-                "params": {"field": TIME_FIELD, "interval": "auto"},
-            },
-        ],
-        "params": {"addLegend": True, "addTimeMarker": False, "categoryAxes": []},
-    }
-    tokens_by_model = {
-        "type": "histogram",
-        "aggs": [
-            {
-                "id": "1",
-                "enabled": True,
-                "type": "sum",
-                "schema": "metric",
-                "params": {"field": "total_tokens"},
-            },
-            {
-                "id": "2",
-                "enabled": True,
-                "type": "terms",
-                "schema": "segment",
-                "params": {
-                    "field": "model",
-                    "size": 10,
-                    "order": "desc",
-                    "orderBy": "1",
-                },
-            },
-        ],
-        "params": {"addLegend": True},
-    }
-    latency_p95 = {
+def _metric(vis_id: str, title: str, agg_type: str, field: str | None, **extra) -> dict:
+    params: dict = {"customLabel": title}
+    if field:
+        params["field"] = field
+    params.update(extra)
+    state = {
         "type": "metric",
         "aggs": [
             {
                 "id": "1",
                 "enabled": True,
-                "type": "percentiles",
+                "type": agg_type,
                 "schema": "metric",
-                "params": {"field": "latency_ms", "percents": [95]},
-            },
+                "params": params,
+            }
         ],
-        "params": {},
-    }
-    security_quality_flags = {
-        "type": "table",
-        "aggs": [
-            {"id": "1", "enabled": True, "type": "count", "schema": "metric", "params": {}},
-            {
-                "id": "2",
-                "enabled": True,
-                "type": "terms",
-                "schema": "bucket",
-                "params": {
-                    "field": "quality_flag",
-                    "size": 5,
-                    "order": "desc",
-                    "orderBy": "1",
+        "params": {
+            "addTooltip": True,
+            "addLegend": False,
+            "type": "metric",
+            "metric": {
+                "percentageMode": False,
+                "useRanges": False,
+                "colorSchema": "Greens",
+                "metricColorMode": "None",
+                "style": {
+                    "bgColor": False,
+                    "labelColor": False,
+                    "fontSize": 48,
                 },
             },
-            {
-                "id": "3",
-                "enabled": True,
-                "type": "terms",
-                "schema": "bucket",
-                "params": {
-                    "field": "has_pii",
-                    "size": 5,
-                    "order": "desc",
-                    "orderBy": "1",
-                },
-            },
-        ],
-        "params": {"perPage": 10, "showTotal": True},
+        },
     }
-    return [
-        _visualization("llm-cost-over-time", "Costo en el tiempo", cost_over_time),
-        _visualization("llm-tokens-by-model", "Tokens por modelo", tokens_by_model),
-        _visualization("llm-latency-p95", "Latencia p95 (ms)", latency_p95),
-        _visualization(
-            "llm-security-flags", "Flags de seguridad y calidad", security_quality_flags
+    return _visualization(vis_id, title, state)
+
+
+def _visualizations() -> list[dict]:
+    cards = [
+        _metric("llm-metric-cost", "Costo total (USD)", "sum", "cost_usd"),
+        _metric("llm-metric-tokens", "Tokens totales", "sum", "total_tokens"),
+        _metric(
+            "llm-metric-latency",
+            "Latencia p95 (ms)",
+            "percentiles",
+            "latency_ms",
+            percents=[95],
         ),
+        _metric("llm-metric-count", "Requests", "count", None),
     ]
+
+    cost_over_time = _visualization(
+        "llm-cost-over-time",
+        "Costo en el tiempo",
+        {
+            "type": "area",
+            "aggs": [
+                {
+                    "id": "1",
+                    "enabled": True,
+                    "type": "sum",
+                    "schema": "metric",
+                    "params": {"field": "cost_usd", "customLabel": "Costo USD"},
+                },
+                {
+                    "id": "2",
+                    "enabled": True,
+                    "type": "date_histogram",
+                    "schema": "segment",
+                    "params": {
+                        "field": TIME_FIELD,
+                        "interval": "auto",
+                        "customLabel": "Tiempo",
+                    },
+                },
+            ],
+            "params": {
+                "type": "area",
+                "addLegend": True,
+                "addTooltip": True,
+                "addTimeMarker": False,
+                "categoryAxes": [],
+                "valueAxes": [],
+                "seriesParams": [
+                    {
+                        "data": {"id": "1", "label": "Costo USD"},
+                        "drawLinesBetweenPoints": True,
+                        "mode": "normal",
+                        "show": True,
+                        "showCircles": True,
+                        "type": "area",
+                        "valueAxis": "ValueAxis-1",
+                    }
+                ],
+            },
+        },
+    )
+
+    tokens_by_model = _visualization(
+        "llm-tokens-by-model",
+        "Tokens por modelo",
+        {
+            "type": "histogram",
+            "aggs": [
+                {
+                    "id": "1",
+                    "enabled": True,
+                    "type": "sum",
+                    "schema": "metric",
+                    "params": {"field": "total_tokens", "customLabel": "Tokens"},
+                },
+                {
+                    "id": "2",
+                    "enabled": True,
+                    "type": "terms",
+                    "schema": "segment",
+                    "params": {
+                        "field": "model",
+                        "size": 10,
+                        "order": "desc",
+                        "orderBy": "1",
+                        "customLabel": "Modelo",
+                    },
+                },
+            ],
+            "params": {"addLegend": True, "addTooltip": True, "type": "histogram"},
+        },
+    )
+
+    flags = _visualization(
+        "llm-security-flags",
+        "Flags de seguridad y calidad",
+        {
+            "type": "table",
+            "aggs": [
+                {"id": "1", "enabled": True, "type": "count", "schema": "metric", "params": {}},
+                {
+                    "id": "2",
+                    "enabled": True,
+                    "type": "terms",
+                    "schema": "bucket",
+                    "params": {
+                        "field": "quality_flag",
+                        "size": 5,
+                        "order": "desc",
+                        "orderBy": "1",
+                    },
+                },
+                {
+                    "id": "3",
+                    "enabled": True,
+                    "type": "terms",
+                    "schema": "bucket",
+                    "params": {
+                        "field": "has_pii",
+                        "size": 5,
+                        "order": "desc",
+                        "orderBy": "1",
+                    },
+                },
+                {
+                    "id": "4",
+                    "enabled": True,
+                    "type": "terms",
+                    "schema": "bucket",
+                    "params": {
+                        "field": "cost_alert",
+                        "size": 5,
+                        "order": "desc",
+                        "orderBy": "1",
+                    },
+                },
+            ],
+            "params": {"perPage": 10, "showTotal": True, "showToolbar": False},
+        },
+    )
+
+    return cards + [cost_over_time, tokens_by_model, flags]
 
 
 def _dashboard(vis_ids: list[str]) -> dict:
+    # Grid 48 cols: 4 metrics (12 each) + 2 charts (24) + table full width.
+    layouts = [
+        (0, 0, 12, 8),
+        (12, 0, 12, 8),
+        (24, 0, 12, 8),
+        (36, 0, 12, 8),
+        (0, 8, 24, 16),
+        (24, 8, 24, 16),
+        (0, 24, 48, 14),
+    ]
     panels = []
     references = []
-    layout = [(0, 0, 24, 15), (24, 0, 24, 15), (0, 15, 12, 15), (12, 15, 36, 15)]
-    for i, (vis_id, (x, y, w, h)) in enumerate(zip(vis_ids, layout)):
+    for i, (vis_id, (x, y, w, h)) in enumerate(zip(vis_ids, layouts)):
         panel_ref = f"panel_{i}"
         panels.append(
             {
@@ -209,24 +296,20 @@ def _dashboard(vis_ids: list[str]) -> dict:
         "attributes": {
             "title": "Observabilidad de LLM - NowBit",
             "description": (
-                "Costo, tokens, latencia y flags de seguridad/calidad del LLM. "
-                "Data view: llm-observability (campo tiempo: timestamp)."
+                "Overview: costo, tokens, latencia y flags. "
+                "Data view llm-observability · time field timestamp. "
+                f"Colores NowBit: teal {NOWBIT['teal']} / morado {NOWBIT['purple']}."
             ),
             "panelsJSON": json.dumps(panels),
-            "optionsJSON": json.dumps({"useMargins": True, "hidePanelTitles": False}),
+            "optionsJSON": json.dumps(
+                {"useMargins": True, "hidePanelTitles": False, "syncColors": True}
+            ),
             "timeRestore": True,
             "timeFrom": "now-24h",
             "timeTo": "now",
             "kibanaSavedObjectMeta": {"searchSourceJSON": _SEARCH_SOURCE},
         },
-        "references": references
-        + [
-            {
-                "name": INDEX_REF_NAME,
-                "type": "index-pattern",
-                "id": INDEX_ID,
-            }
-        ],
+        "references": references + [_index_ref()],
     }
 
 
@@ -235,14 +318,17 @@ def build() -> str:
     visualizations = _visualizations()
     objects.extend(visualizations)
     objects.append(_dashboard([v["id"] for v in visualizations]))
-
     lines = [json.dumps(obj, ensure_ascii=False) for obj in objects]
-    summary = {
-        "exportedCount": len(objects),
-        "missingRefCount": 0,
-        "missingReferences": [],
-    }
-    lines.append(json.dumps(summary, ensure_ascii=False))
+    lines.append(
+        json.dumps(
+            {
+                "exportedCount": len(objects),
+                "missingRefCount": 0,
+                "missingReferences": [],
+            },
+            ensure_ascii=False,
+        )
+    )
     return "\n".join(lines) + "\n"
 
 
@@ -251,7 +337,7 @@ def main() -> int:
     with open(output, "w", encoding="utf-8") as fh:
         fh.write(build())
     print(f"Dashboard generado: {output}")
-    print("Recuerda: crea/verifica el Data view llm-observability (timestamp) antes o despues del import.")
+    print("Layout: 4 metrics + costo area + tokens bar + tabla flags.")
     return 0
 
 

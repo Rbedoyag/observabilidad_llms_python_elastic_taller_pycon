@@ -1,56 +1,85 @@
-# Dashboard Kibana — cómo importarlo sin dolores
+# Dashboard Kibana — costo visible + overview NowBit
 
-Archivo: `llm_observability.ndjson` (generado con `python dashboards/build_dashboard.py`).
+## 1. Datos limpios (recomendado ahora)
 
-## Orden correcto (imprescindible)
+En la laptop del ponente (`solution`, `.env` con Elastic Hosted):
 
-1. **Indexar datos** (`python src/demo_live.py` o `python src/run_simulation.py`)  
-   Debes ver `[elastic] Indice 'llm-observability' creado...` o eventos indexados.
+```powershell
+cd observabilidad
+# Actualiza en .env: COST_ALERT_THRESHOLD_USD=5.0
+python src/reset_index.py --seed
+```
 
-2. **Crear el Data view a mano** (hazlo siempre; no dependas solo del import):
-   - Kibana → **Stack Management → Data Views → Create data view**
-   - Name / Index pattern: `llm-observability`
-   - Timestamp field: **`timestamp`**
-   - Save
+Eso:
+1. Borra el índice (docs viejos con `cost=0` / `pii=None`).
+2. Lo recrea con el mapping.
+3. Siembra ~10 eventos mock con **costo legible** y timestamps repartidos (curva).
 
-3. **Verificar en Discover**
-   - Discover → elige el data view `llm-observability`
-   - Rango: **Last 24 hours** (no solo 15 minutes)
-   - Deberías ver documentos (`provider`, `cost_usd`, `has_pii`, …)
+Luego en Kibana:
+- Recrea o refresca el **Data view** `llm-observability` (timestamp).
+- Discover → **Last 24 hours** → confirma `cost_usd` > 0.
 
-4. **Importar el atajo** (opcional)
-   - **Stack Management → Saved Objects → Import**
-   - Archivo: `dashboards/llm_observability.ndjson`
-   - Marca **Automatically overwrite conflicting objects** si aparece
-   - Abre el dashboard **Observabilidad de LLM - NowBit** (no crees uno vacío “New Dashboard”)
+## 2. Por qué antes el costo se veía vacío
 
-## Si ves este error
+1. Con **Ollama**, el precio real es 0 (ahora se calcula un **costo equivalente** gpt-4o).
+2. Con mock a precios reales, un request salía ~`$0.0002` (casi invisible en el chart).
+3. Los paneles importados a veces quedan sin Data view (`indexPatternLoad`).
 
-> `indexPatternLoad requires the 'id' argument`  
-> o paneles en rojo / vacíos
+Mock ahora usa precios **x1000** solo para el taller (ver `pricing.py`).
 
-Causa: las visualizaciones no tienen Data view enlazado.
+## 3. Armar el dashboard bonito (ruta fiable — Lens)
 
-**Arreglo rápido:**
-1. Confirma el Data view del paso 2.
-2. No uses “Add from library” sobre un dashboard nuevo con viz rotas.
-3. **Plan B (ruta principal del taller):** arma los 4 paneles a mano:
+No dependas solo del `.ndjson`. Crea un dashboard nuevo:
 
-| Panel | Tipo | Configuración |
+**Nombre:** `Observabilidad de LLM - NowBit`
+
+### Fila 1 — Metric cards (4 paneles chicos)
+
+| Título | Agregación |
+| --- | --- |
+| Costo total (USD) | Sum of `cost_usd` |
+| Tokens totales | Sum of `total_tokens` |
+| Latencia p95 (ms) | Percentile 95 of `latency_ms` |
+| Requests | Count |
+
+En Lens → estilo métrica grande. Color de acento: **`#42BAC3`** (turquesa NowBit).
+
+### Fila 2 — Charts
+
+| Panel | Tipo | Config |
 | --- | --- | --- |
-| Costo en el tiempo | Line | Metric: Sum `cost_usd` · Bucket: Date histogram `timestamp` |
-| Tokens por modelo | Bar | Metric: Sum `total_tokens` · Bucket: Terms `model` |
-| Latencia p95 (ms) | Metric | Percentiles 95 de `latency_ms` |
-| Flags seguridad/calidad | Table | Count · Terms `quality_flag` · Terms `has_pii` |
+| Costo en el tiempo | Area / Line | Vertical: Sum `cost_usd` · Horizontal: `@timestamp` / `timestamp` |
+| Tokens por modelo | Bar horizontal o vertical | Sum `total_tokens` · Breakdown: `model` |
 
-Data view en todos: `llm-observability`. Guarda como dashboard.
+Colores de serie: primario `#42BAC3`, secundario `#644594`.
 
-## Elastic: Hosted vs Serverless
+### Fila 3 — Tabla
 
-El lab usa **Cloud ID + API Key** → deployment **Hosted** (Elasticsearch + Kibana), no un proyecto Serverless de Observability. En Serverless normalmente no hay Cloud ID clásico.
+Breakdown: `quality_flag` + `has_pii` + `cost_alert` · Metric: Count.
 
-## Regenerar el .ndjson
+### Time range por defecto
+
+**Last 24 hours** (Save y “Store time with dashboard”).
+
+## 4. Atajo .ndjson (opcional)
 
 ```bash
 python dashboards/build_dashboard.py
 ```
+
+Import: Stack Management → Saved Objects → `llm_observability.ndjson` (overwrite ON).  
+Abre **Observabilidad de LLM - NowBit** (7 paneles: 4 metrics + 2 charts + tabla).
+
+Si costo/latencia salen en blanco otra vez → borra esos paneles y recrea con la tabla del §3 (Lens).
+
+## 5. Checklist visual del “aha”
+
+- [ ] Metric de costo total > 0  
+- [ ] Area/line de costo con varios puntos en el tiempo  
+- [ ] Barra de tokens (mock-small vs mock-large o llama)  
+- [ ] Al menos 1 fila con `has_pii: true`  
+- [ ] p95 de latencia visible  
+
+## Elastic Hosted
+
+Cloud ID + API Key de un deployment **Hosted**, no Serverless Observability.

@@ -46,9 +46,8 @@ class Settings:
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2:1b").strip()
 
     # Umbrales del motor de decision.
-    # El umbral de costo es bajo a proposito para que el demo lo dispare;
-    # en produccion se ajusta a tu presupuesto real (p. ej. 50 USD/dia).
-    cost_alert_threshold_usd: float = _get_float("COST_ALERT_THRESHOLD_USD", 0.01)
+    # Con precios mock del taller (x1000), 5.0 deja ver la curva y luego la alerta.
+    cost_alert_threshold_usd: float = _get_float("COST_ALERT_THRESHOLD_USD", 5.0)
     latency_alert_ms: float = _get_float("LATENCY_ALERT_MS", 3000.0)
 
     @property
