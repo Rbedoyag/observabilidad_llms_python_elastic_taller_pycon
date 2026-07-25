@@ -1,14 +1,19 @@
 # Dashboard Kibana — costo visible + overview NowBit
 
-## 1. Datos limpios (recomendado ahora)
+> **Si los paneles salen vacíos ahora:** sigue **[`CREAR_AHORA.md`](CREAR_AHORA.md)**  
+> (los datos ya están en Elastic; hay que refrescar el Data view y armar con Lens).
+
+## 1. Datos limpios (recomendado)
 
 En la laptop del ponente (`solution`, `.env` con Elastic Hosted):
 
 ```powershell
 cd observabilidad
-# Actualiza en .env: COST_ALERT_THRESHOLD_USD=5.0
+# En .env: COST_ALERT_THRESHOLD_USD=5.0
 python src/reset_index.py --seed
 ```
+
+Luego en Kibana: Data view `llm-observability` → **Refresh field list** → Discover 24h.
 
 Eso:
 1. Borra el índice (docs viejos con `cost=0` / `pii=None`).
