@@ -203,9 +203,10 @@ def build() -> str:
     # --- Bloque 1 ---
     _p(story, styles["h1"], "Bloque 1 &middot; Elastic Cloud y el indice")
     _bullets(story, styles["bullet"], [
-        "Crea/entra a tu cuenta trial de Elastic Cloud.",
+        "Crea un deployment <b>Hosted</b> (Elasticsearch + Kibana), no un proyecto Serverless "
+        "de Observability: ahi no hay Cloud ID clasico.",
         "Copia el <b>Cloud ID</b> (Deployment &gt; Manage) y crea una <b>API Key</b> "
-        "(Kibana &gt; Security).",
+        "(Kibana &gt; Stack Management &gt; Security &gt; API Keys).",
     ])
     _p(story, styles["h2"], "TODO #1 &middot; Credenciales en .env")
     _p(story, styles["code"], "ELASTIC_CLOUD_ID=...<br/>ELASTIC_API_KEY=...")
@@ -244,15 +245,31 @@ def build() -> str:
 
     # --- Bloque 4 ---
     _p(story, styles["h1"], "Bloque 4 &middot; El dashboard en Kibana")
+    _p(story, styles["h2"], "Paso A &middot; Data view (obligatorio)")
     _bullets(story, styles["bullet"], [
-        "Panel 1: costo en el tiempo (line).",
-        "Panel 2: tokens por modelo (bar).",
-        "Panel 3: latencia p95 (metric).",
-        "Panel 4: flags de seguridad y calidad (tabla).",
+        "Stack Management &gt; Data Views &gt; Create data view.",
+        "Index pattern: <b>llm-observability</b> &middot; Timestamp field: <b>timestamp</b>.",
+        "Abre Discover, rango <b>Last 24 hours</b>, y confirma que ves tus documentos.",
     ])
+    _p(story, styles["h2"], "Paso B &middot; Los 4 paneles")
+    _bullets(story, styles["bullet"], [
+        "Panel 1: costo en el tiempo (line) &mdash; Sum <font face='Courier'>cost_usd</font>.",
+        "Panel 2: tokens por modelo (bar) &mdash; Sum <font face='Courier'>total_tokens</font> "
+        "+ Terms <font face='Courier'>model</font>.",
+        "Panel 3: latencia p95 (metric) &mdash; Percentile 95 de "
+        "<font face='Courier'>latency_ms</font>.",
+        "Panel 4: flags (tabla) &mdash; Count + Terms "
+        "<font face='Courier'>quality_flag</font> / <font face='Courier'>has_pii</font>.",
+    ])
+    _p(story, styles["h2"], "Atajo de tiempo")
     _p(story, styles["body"],
-       "Atajo: importa dashboards/llm_observability.ndjson en Kibana "
-       "(Stack Management &gt; Saved Objects &gt; Import).")
+       "Importa <font face='Courier'>dashboards/llm_observability.ndjson</font> "
+       "(Stack Management &gt; Saved Objects &gt; Import, overwrite ON). "
+       "Abre el dashboard <b>Observabilidad de LLM - NowBit</b> (no crees uno vacio). "
+       "Detalle: <font face='Courier'>dashboards/README.md</font>.")
+    _p(story, styles["note"],
+       "Si ves <i>indexPatternLoad requires the id argument</i>: falta el Data view. "
+       "Crearlo (Paso A) y armar los paneles a mano (Paso B).")
     _screenshot(story, styles, "kibana-dashboard.png", "Dashboard final con tus datos")
     _check(story, styles["check"], "ves tu propio dashboard con TUS datos de simulacion.")
 
@@ -271,9 +288,10 @@ def build() -> str:
     _table(story, [
         ["Sintoma", "Solucion"],
         ["ModuleNotFoundError", "pip install -r requirements.txt en el venv activo"],
-        ["No conecta a Elastic", "Revisa Cloud ID / API Key; sigue en mock si falla"],
-        ["cost_usd = 0", "Falta completar el TODO #2 en observer.py"],
+        ["No conecta a Elastic", "Usa Hosted + Cloud ID; sigue en mock si falla"],
+        ["cost_usd = 0", "TODO #2 (observer) o Ollama (precio local = 0, es normal)"],
         ["No detecta PII", "Falta completar el TODO #5 en decision_engine.py"],
+        ["Dashboard vacio / indexPatternLoad", "Crea Data view llm-observability + timestamp; Discover 24h"],
         ["Quiero Ollama", "Opcional DESPUES del taller: LLM_PROVIDER=ollama en .env"],
     ])
 
