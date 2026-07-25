@@ -13,6 +13,9 @@ y aplica 3 reglas, una por cada sangrado, con una accion concreta:
 
 Cada decision viaja al indice como un campo mas: no es solo una alerta en
 consola, queda registrada -> trazabilidad de la accion (quien, cuando, por que).
+
+>>> Abrir en el taller (Bloque 3): recorrer evaluate() linea a linea.
+    Señalar: regla -> accion -> campo que viaja a Elastic.
 """
 
 from __future__ import annotations
@@ -23,7 +26,8 @@ from dataclasses import dataclass, field
 from config import settings
 from llm_simulator import LLMResponse
 
-# Regex de PII (ejemplos didacticos sobre datos SINTETICOS).
+# Regex de PII (ejemplos didacticos sobre datos SINTETICOS del taller).
+# En produccion: Presidio, un clasificador, o un servicio dedicado — no solo regex.
 _PII_PATTERNS: dict[str, re.Pattern[str]] = {
     "email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
     "phone": re.compile(r"\b3\d{9}\b"),  # celular colombiano: 10 digitos, inicia en 3
@@ -33,7 +37,10 @@ _PII_PATTERNS: dict[str, re.Pattern[str]] = {
 
 @dataclass
 class Decision:
-    """Resultado de evaluar un request."""
+    """Resultado de evaluar un request: las ACCIONES que tomo el motor.
+
+    Estos campos se copian tal cual al documento indexado (esquema canonico).
+    """
 
     has_pii: bool = False
     pii_types: list[str] = field(default_factory=list)
@@ -44,7 +51,11 @@ class Decision:
 
 
 class DecisionEngine:
-    """Aplica las reglas que frenan el sangrado y mantiene el costo acumulado."""
+    """Aplica las reglas que frenan el sangrado y mantiene el costo acumulado.
+
+    El estado (cumulative_cost) vive entre requests: por eso una alerta de costo
+    puede dispararse en el request N aunque cada request individual sea barato.
+    """
 
     def __init__(self) -> None:
         self.cumulative_cost: float = 0.0
@@ -56,6 +67,7 @@ class DecisionEngine:
 
         # --- Sangrado #1 (TODO #4): costo acumulado -> alerta de costo ---
         # El motor lleva la cuenta entre requests; al cruzar el umbral, actua.
+        # Umbral: settings.cost_alert_threshold_usd (viene de .env).
         self.cumulative_cost += cost_usd
         if self.cumulative_cost >= settings.cost_alert_threshold_usd:
             decision.cost_alert = True
@@ -63,6 +75,7 @@ class DecisionEngine:
         # --- Sangrado #3 (TODO #5): PII -> marca, clasifica y REDACTA ---
         # No basta con detectar: el prompt se reescribe redactado antes de
         # indexarlo, para no persistir datos personales (Ley 1581 / OWASP LLM02).
+        # pattern.sub reemplaza "ana@x.com" por "[EMAIL_REDACTED]" en el texto.
         redacted = result.prompt
         for pii_type, pattern in _PII_PATTERNS.items():
             if pattern.search(redacted):
@@ -72,6 +85,8 @@ class DecisionEngine:
         decision.redacted_prompt = redacted
 
         # --- Sangrado #2 (TODO #6): latencia alta / baja calidad -> flags ---
+        # p95 se calcula en Kibana sobre muchos latency_ms; aqui marcamos
+        # cada request que YA cruza el umbral (alerta puntual).
         if result.latency_ms > settings.latency_alert_ms:
             decision.latency_alert = True
         if self._looks_low_quality(result.response):
@@ -81,7 +96,11 @@ class DecisionEngine:
 
     @staticmethod
     def _looks_low_quality(response: str) -> bool:
-        """Heuristica simple: respuestas vacias, muy cortas o evasivas."""
+        """Heuristica simple: respuestas vacias, muy cortas o evasivas.
+
+        En produccion: LLM-as-a-judge, evals con dataset fijo, etc.
+        Aqui basta para enseñar el flag quality_flag.
+        """
         text = (response or "").strip().lower()
         if len(text) < 15:
             return True

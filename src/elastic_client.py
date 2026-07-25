@@ -68,7 +68,12 @@ class RealElasticClient:
 
 
 def get_client() -> EventClient:
-    """Devuelve el cliente real si Elastic esta configurado; si no, el mock."""
+    """Devuelve el cliente real si Elastic esta configurado; si no, el mock.
+
+    >>> Abrir en el taller (Bloque 1): esta funcion es el plan B automatico.
+        Misma interfaz (ensure_index / index_event) en ambos modos.
+        El resto del codigo NO pregunta si hay Elastic: solo llama al cliente.
+    """
     if settings.elastic_configured:
         print("[elastic] Credenciales detectadas: usando Elastic Cloud.")
         return RealElasticClient(settings.elastic_index)

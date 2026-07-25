@@ -3,6 +3,9 @@
 Genera una serie con curva de costo visible + casos de sangrado (PII, tokens,
 calidad, latencia) para el dashboard de Kibana.
 
+>>> Guion de cierre (despues de correr): leer el "== Resumen de la demo =="
+    y contrastar con Kibana. Ver roadmap: "Conclusiones de la demo Ollama".
+
 Uso (rama `solution`):
     python src/demo_live.py --force-mock
     python src/demo_live.py              # con Ollama si .env lo dice
@@ -54,6 +57,9 @@ COST_CURVE: tuple[dict, ...] = tuple(
     )
 )
 
+# Cada caso = un sangrado. Al correr, leer en voz alta el campo "say".
+# Con Ollama: tokens y latency_ms son REALES del modelo; el motor aplica las
+# mismas reglas que en mock (PII sobre el prompt, umbrales de .env).
 DEMO_CASES: tuple[dict, ...] = (
     {
         "title": "1. Sangrado #3 — PII en el prompt",
