@@ -18,8 +18,9 @@ class Price:
     output_per_1k: float
 
 
-# Estructura: PRICING[provider][model] = Price(input, output).
-# Cada proveedor incluye un modelo "barato" y uno "caro" para ilustrar el contraste.
+# Precios REALES (USD / 1K tokens) — OpenAI, Anthropic, Bedrock.
+# Mock: x1000 respecto a OpenAI para que el dashboard del taller se lea a simple vista
+# (un request de ~200 tokens no quede en $0.0002 invisible). En produccion usa la tabla real.
 PRICING: dict[str, dict[str, Price]] = {
     "openai": {
         "gpt-4o-mini": Price(0.00015, 0.00060),
@@ -33,12 +34,11 @@ PRICING: dict[str, dict[str, Price]] = {
         "amazon.nova-lite": Price(0.00006, 0.00024),
         "anthropic.claude-3-5-sonnet": Price(0.00300, 0.01500),
     },
-    # El simulador mock reutiliza precios de referencia baratos.
     "mock": {
-        "mock-small": Price(0.00015, 0.00060),
-        "mock-large": Price(0.00250, 0.01000),
+        "mock-small": Price(0.15, 0.60),    # ~x1000 vs gpt-4o-mini
+        "mock-large": Price(2.50, 10.00),   # ~x1000 vs gpt-4o
     },
-    # Ollama corre local: sin costo de API (se mide igual para comparar).
+    # Ollama: sin factura real; estimate_cost aplica un "costo equivalente" de referencia.
     "ollama": {
         "llama3": Price(0.0, 0.0),
         "llama3.2:1b": Price(0.0, 0.0),
@@ -48,6 +48,9 @@ PRICING: dict[str, dict[str, Price]] = {
 
 # Precio de respaldo si no se encuentra el modelo (evita romper la simulacion).
 _FALLBACK_PRICE = Price(0.00015, 0.00060)
+
+# Si el LLM es local (precio 0), el dashboard usa este equivalente de nube para ilustrar costo.
+_OLLAMA_SHADOW_PRICE = PRICING["openai"]["gpt-4o"]
 
 
 def get_price(provider: str, model: str) -> Price:
@@ -61,8 +64,16 @@ def estimate_cost(
     prompt_tokens: int,
     completion_tokens: int,
 ) -> float:
-    """Costo estimado en USD de un request segun tokens de entrada y salida."""
+    """Costo estimado en USD de un request segun tokens de entrada y salida.
+
+    Ollama no factura: se calcula un costo equivalente con precios gpt-4o
+    para que el panel de costo del taller no quede en cero.
+    """
     price = get_price(provider, model)
+    if provider == "ollama" or (
+        price.input_per_1k == 0.0 and price.output_per_1k == 0.0
+    ):
+        price = _OLLAMA_SHADOW_PRICE
     cost = (prompt_tokens / 1000.0) * price.input_per_1k
     cost += (completion_tokens / 1000.0) * price.output_per_1k
     return round(cost, 6)

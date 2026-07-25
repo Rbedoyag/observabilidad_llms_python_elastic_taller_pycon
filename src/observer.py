@@ -41,7 +41,12 @@ class Observer:
 
         return wrapper
 
-    def process(self, result: LLMResponse) -> dict[str, Any]:
+    def process(
+        self,
+        result: LLMResponse,
+        *,
+        timestamp: str | None = None,
+    ) -> dict[str, Any]:
         """Instrumenta un resultado del LLM y lo indexa. Devuelve el documento."""
         # TODO #2: calcula prompt_tokens, completion_tokens, total_tokens y cost_usd.
         #          Pista: usa count_tokens(...) para el mock y estimate_cost(provider,
@@ -77,7 +82,7 @@ class Observer:
             "latency_alert": None,    # <- de decision
             "prompt": None,           # <- usa decision.redacted_prompt
             "response": result.response,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": timestamp or datetime.now(timezone.utc).isoformat(),
         }
         self.client.index_event(doc)
         return doc
