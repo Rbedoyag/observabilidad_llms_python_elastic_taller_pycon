@@ -17,7 +17,17 @@ Construyes un backend en Python que **captura** lo que hace un LLM, lo **indexa 
 
 **No necesitas instalar Ollama.** La demo con LLM real la hace el ponente; tú trabajas en modo `mock`.
 
-Guía paso a paso del hands-on: **[TUTORIAL.pdf](TUTORIAL.pdf)** (síguela bloque a bloque).
+Guía paso a paso del hands-on: **[TUTORIAL.pdf](TUTORIAL.pdf)** (la misma la sigue el ponente en pantalla).
+
+## Clonar y rama
+
+```bash
+git clone https://github.com/Rbedoyag/observabilidad_llms_python_elastic_taller_pycon.git
+cd observabilidad_llms_python_elastic_taller_pycon
+git switch main
+```
+
+Trabajas en **`main`** (código con `# TODO`). Si te trabas: `git switch solution`. Plan B sin deps pesadas: `git switch mock-only`.
 
 ## Mapa del hands-on (Parte 3)
 
@@ -43,9 +53,11 @@ Simulador LLM ──▶ Backend Python ──▶ Elastic Cloud / mock
 ## Inicio rápido
 
 ```bash
+# 0. Repo en rama main (ver arriba)
+
 # 1. Entorno
 python -m venv .venv
-# Windows:  .venv\Scripts\activate
+# Windows PowerShell:  .\.venv\Scripts\Activate.ps1
 # macOS/Linux:  source .venv/bin/activate
 pip install -r requirements.txt
 
@@ -57,7 +69,7 @@ cp .env.example .env
 python check_setup.py
 ```
 
-Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin Elastic. Elastic Cloud es una mejora opcional.
+Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin Elastic. Elastic Cloud es opcional (recomendado para el Bloque 4 / dashboard); el detalle con pantallas está en el **TUTORIAL.pdf**.
 
 ## Estructura
 
