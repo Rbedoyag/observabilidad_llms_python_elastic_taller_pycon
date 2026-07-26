@@ -1,47 +1,63 @@
 # Tu LLM está sangrando dinero — y Python puede pararlo
 
-Repositorio del taller de **PyCon Colombia** (ponente: Roberto Bedoya). Construyes un backend en Python que **captura** lo que hace un LLM, lo **indexa en Elastic**, lo **visualiza en Kibana** y **frena el sangrado** (costo, PII y latencia) con un motor de decisión.
+Repositorio del taller de **PyCon Colombia** (ponente: Roberto Bedoya · NowBit).
 
-> La narrativa: un LLM en producción sangra dinero de 3 formas —tokens desperdiciados, fallos silenciosos y riesgos de seguridad— y Python + Elastic son el torniquete.
+Construyes un backend en Python que **captura** lo que hace un LLM, lo **indexa en Elastic**, lo **visualiza en Kibana** y **frena el sangrado** (costo, PII y latencia) con un motor de decisión.
+
+> Un LLM en producción sangra dinero de 3 formas —tokens desperdiciados, fallos silenciosos y riesgos de seguridad— y **Python + Elastic son el torniquete**.
 
 ## Cómo está organizado el taller (120 min)
 
-| Parte | Qué pasa | Tu rol |
-| --- | --- | --- |
-| 1. Teoría (~32 min) | Presentación: diagnóstico de los 3 sangrados | Escuchas |
-| 2. Demo (~8 min) | El ponente corre un LLM local y lo muestra en Kibana | Observas |
-| 3. Hands-on (~65 min) | Completas los `# TODO` con **mock** (+ Elastic opcional) | Construyes |
-| 4. Cierre (~15 min) | Q&A y camino a producción | Preguntas |
+| Parte | Tiempo | Qué pasa | Tu rol |
+| --- | --- | --- | --- |
+| 1. Teoría | ~12 min | Diagnóstico de negocio + decorador Python | Escuchas |
+| 2. Demo | ~10 min | El ponente corre un LLM local (`llama3.2:3b`) y Kibana | Observas |
+| 3. Hands-on | ~83 min (~70%) | Completas los `# TODO` con **mock** (+ Elastic opcional) | Construyes |
+| 4. Cierre | ~15 min | Q&A y camino a producción | Preguntas |
 
-**No necesitas instalar Ollama** para el taller. La demo con LLM real la hace el ponente; tú trabajas en modo `mock`.
+**No necesitas instalar Ollama.** La demo con LLM real la hace el ponente; tú trabajas en modo `mock`.
+
+Guía paso a paso del hands-on: **[TUTORIAL.pdf](TUTORIAL.pdf)** (síguela bloque a bloque).
+
+## Mapa del hands-on (Parte 3)
+
+| Bloque | Min | Archivo clave | TODO |
+| --- | --- | --- | --- |
+| 0 · Ambiente | 5 | `check_setup.py` | — |
+| 1 · Elastic + índice | 12 | `.env` + `schema.py` | #1 |
+| 2 · Backend que captura | 22 | `observer.py` | #2 y #3 |
+| 3 · Motor de decisión | 22 | `decision_engine.py` | #4 #5 #6 |
+| 4 · Dashboard Kibana | 22 | `dashboards/llm_observability.ndjson` | — |
 
 ## Qué vas a construir
 
 ```
-Simulador LLM ──▶ Backend Python ──▶ Elastic Cloud
-(mock / Ollama)   (captura+decide)   (índice + Kibana)
+Simulador LLM ──▶ Backend Python ──▶ Elastic Cloud / mock
+(mock)            (captura+decide)   (índice + Kibana)
                         │
                         ▼
                  Motor de decisión
-              (alerta costo · bloqueo PII · flag latencia)
+          (alerta costo · bloqueo PII · flag latencia)
 ```
 
 ## Inicio rápido
 
 ```bash
-# 1. Crear entorno e instalar dependencias
+# 1. Entorno
 python -m venv .venv
-# Windows:  .venv\Scripts\activate    |  macOS/Linux:  source .venv/bin/activate
+# Windows:  .venv\Scripts\activate
+# macOS/Linux:  source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Configurar (para la ruta mock no necesitas credenciales)
+# 2. Config (mock no necesita credenciales)
 cp .env.example .env
+# PowerShell: Copy-Item .env.example .env
 
-# 3. Verificar el ambiente
+# 3. Verificar
 python check_setup.py
 ```
 
-Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin Elastic. Elastic Cloud y Ollama son mejoras opcionales.
+Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin Elastic. Elastic Cloud es una mejora opcional.
 
 ## Estructura
 
@@ -49,14 +65,15 @@ Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin El
 | --- | --- |
 | `check_setup.py` | Verificación de ambiente (Bloque 0) |
 | `src/llm_simulator.py` | Simulador de LLM (mock + Ollama opcional) |
-| `src/observer.py` | Decorador que captura cada request |
-| `src/elastic_client.py` | Conexión e indexado en Elastic |
-| `src/decision_engine.py` | Motor que frena el sangrado |
-| `src/run_simulation.py` | Script principal |
-| `dashboards/llm_observability.ndjson` | Dashboard de Kibana pre-armado |
+| `src/observer.py` | Decorador que captura cada request (TODO #2, #3) |
+| `src/elastic_client.py` | Conexión e indexado (mock o Elastic) |
+| `src/decision_engine.py` | Motor que frena el sangrado (TODO #4–#6) |
+| `src/pricing.py` | Tabla de precios multi-proveedor |
+| `src/schema.py` | Esquema canónico del índice |
+| `src/run_simulation.py` | Script principal del hands-on |
+| `dashboards/llm_observability.ndjson` | Dashboard de Kibana (import directo) |
 | `dashboards/README.md` | Cómo importar el dashboard y crear el Data view |
 | `TUTORIAL.pdf` | Guía paso a paso (entregable clave) |
-| `docs/` | Generadores del tutorial/diagramas y recursos |
 | `brand/` | Identidad visual NowBit |
 
 ## Ramas
@@ -67,18 +84,15 @@ Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin El
 | `mock-only` | Plan B sin dependencias pesadas |
 | `solution` | Proyecto terminado de referencia |
 
+Si te atrasas: `git switch solution` y sigue el hilo visual. Detalle de atajos en el **TUTORIAL.pdf**.
+
 ## De laboratorio a producción
 
-Cambiar a un LLM real (OpenAI, Anthropic, Bedrock) es cambiar **una sola función** del simulador. En producción cambian el volumen, la seguridad de credenciales, la retención de datos y conviene APM nativo + OpenTelemetry.
+Cambiar a un LLM real (OpenAI, Anthropic, Bedrock, Ollama) es cambiar el `provider` en `.env`. En producción cambian el volumen, la seguridad de credenciales, la retención de datos y conviene APM nativo + OpenTelemetry. El patrón del decorador se mantiene.
 
-## Guía paso a paso
-
-El **TUTORIAL.pdf** (en la raíz) te lleva bloque por bloque, a prueba de principiantes, con capturas y checkpoints.
-
-Para regenerar los artefactos de documentación:
+## Regenerar documentación
 
 ```bash
-python docs/build_diagram.py    # diagrama de arquitectura
-python dashboards/build_dashboard.py  # dashboard de Kibana (.ndjson)
-python docs/build_tutorial.py   # TUTORIAL.pdf
+python docs/build_diagram.py   # diagrama de arquitectura (si aplica)
+python docs/build_tutorial.py  # TUTORIAL.pdf
 ```

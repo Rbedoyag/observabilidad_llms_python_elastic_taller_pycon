@@ -1,10 +1,7 @@
 """Genera el TUTORIAL.pdf paso a paso del taller con branding NowBit.
 
-Estructura del taller (4 partes):
-  1. Teoria (presentacion) — el asistente solo escucha.
-  2. Demo del ponente — el asistente solo observa.
-  3. Hands-on (este PDF) — el asistente construye con mock.
-  4. Cierre / Q&A.
+Guía del asistente (Parte 3 — Hands-on). Alineada a:
+  Teoría ~12 min · Demo ~10 min · Hands-on ~83 min (~70%) · Cierre ~15 min.
 
 Uso:
     python docs/build_tutorial.py
@@ -14,13 +11,14 @@ from __future__ import annotations
 
 import os
 
-from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import (
     BaseDocTemplate,
     Frame,
+    HRFlowable,
     Image,
     PageBreak,
     PageTemplate,
@@ -39,50 +37,59 @@ LOGO_DARK = os.path.join(ROOT, "brand", "nowbit-logo-dark.png")
 OUTPUT = os.path.join(ROOT, "TUTORIAL.pdf")
 
 FONTS = register_fonts()
+TEAL = BRAND["teal"]
+GRAY = BRAND["gray"]
 
 
 def _styles() -> dict[str, ParagraphStyle]:
-    gray, teal = BRAND["gray"], BRAND["teal"]
     return {
         "title": ParagraphStyle(
-            "title", fontName=FONTS["bold"], fontSize=24,
-            textColor=gray, leading=28, alignment=TA_CENTER,
+            "title", fontName=FONTS["bold"], fontSize=22,
+            textColor=GRAY, leading=26, alignment=TA_CENTER,
         ),
         "subtitle": ParagraphStyle(
-            "subtitle", fontName=FONTS["regular"], fontSize=13,
-            textColor=teal, leading=18, alignment=TA_CENTER,
+            "subtitle", fontName=FONTS["regular"], fontSize=12,
+            textColor=TEAL, leading=16, alignment=TA_CENTER, spaceAfter=4,
         ),
         "h1": ParagraphStyle(
-            "h1", fontName=FONTS["bold"], fontSize=17,
-            textColor=gray, leading=22, spaceBefore=6, spaceAfter=6,
+            "h1", fontName=FONTS["bold"], fontSize=15,
+            textColor=GRAY, leading=19, spaceBefore=4, spaceAfter=4,
         ),
         "h2": ParagraphStyle(
-            "h2", fontName=FONTS["bold"], fontSize=13,
-            textColor=gray, leading=17, spaceBefore=8, spaceAfter=4,
+            "h2", fontName=FONTS["bold"], fontSize=12,
+            textColor=GRAY, leading=15, spaceBefore=8, spaceAfter=3,
         ),
         "body": ParagraphStyle(
-            "body", fontName=FONTS["regular"], fontSize=10.5,
-            textColor=gray, leading=15, spaceAfter=4,
+            "body", fontName=FONTS["regular"], fontSize=10,
+            textColor=GRAY, leading=14, spaceAfter=3, alignment=TA_JUSTIFY,
         ),
         "bullet": ParagraphStyle(
-            "bullet", fontName=FONTS["regular"], fontSize=10.5,
-            textColor=gray, leading=15, leftIndent=14, spaceAfter=2,
+            "bullet", fontName=FONTS["regular"], fontSize=10,
+            textColor=GRAY, leading=13.5, leftIndent=12, spaceAfter=2,
         ),
         "code": ParagraphStyle(
-            "code", fontName="Courier", fontSize=9.5,
-            textColor=gray, backColor=BRAND["gray_light"],
-            leading=13, leftIndent=6, spaceBefore=4, spaceAfter=6,
-            borderPadding=6,
+            "code", fontName="Courier", fontSize=8.5,
+            textColor=GRAY, backColor=BRAND["gray_light"],
+            leading=11.5, leftIndent=4, spaceBefore=3, spaceAfter=5,
+            borderPadding=5,
         ),
         "check": ParagraphStyle(
-            "check", fontName=FONTS["bold"], fontSize=10.5,
-            textColor=teal, leading=15, spaceBefore=4, spaceAfter=8,
-            leftIndent=6,
+            "check", fontName=FONTS["bold"], fontSize=10,
+            textColor=TEAL, leading=13.5, spaceBefore=4, spaceAfter=6,
+            leftIndent=4,
         ),
         "note": ParagraphStyle(
-            "note", fontName=FONTS["regular"], fontSize=9.5,
-            textColor=BRAND["gray_mid"], leading=13,
-            backColor="#F6F6F7", borderPadding=6, spaceAfter=6,
+            "note", fontName=FONTS["regular"], fontSize=9,
+            textColor=BRAND["gray_mid"], leading=12,
+            backColor="#F6F6F7", borderPadding=5, spaceAfter=5, spaceBefore=2,
+        ),
+        "time": ParagraphStyle(
+            "time", fontName=FONTS["bold"], fontSize=9.5,
+            textColor=TEAL, leading=12, spaceAfter=4,
+        ),
+        "center": ParagraphStyle(
+            "center", fontName=FONTS["regular"], fontSize=10,
+            textColor=GRAY, leading=14, alignment=TA_CENTER, spaceAfter=4,
         ),
     }
 
@@ -97,213 +104,348 @@ def _bullets(story, style, items):
 
 
 def _check(story, style, text):
-    story.append(Paragraph(f"&raquo;&nbsp; Checkpoint: {text}", style))
+    story.append(Paragraph(f"<b>Deberías ver:</b> {text}", style))
+
+
+def _rule(story):
+    story.append(Spacer(1, 2))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=TEAL, spaceAfter=8))
 
 
 def _screenshot(story, styles, filename, caption):
     path = os.path.join(IMAGES, filename)
     if os.path.isfile(path):
         img = Image(path)
-        max_w = 6.3 * inch
+        max_w = 6.2 * inch
         if img.imageWidth > max_w:
             ratio = max_w / img.imageWidth
             img.drawWidth = max_w
             img.drawHeight = img.imageHeight * ratio
         story.append(img)
     else:
-        _p(story, styles["note"], f"[ Captura pendiente: {caption} &rarr; {filename} ]")
-    story.append(Spacer(1, 6))
+        _p(story, styles["note"], f"[Captura de referencia: {caption}]")
+    story.append(Spacer(1, 4))
 
 
 def _table(story, data, widths=None):
-    table = Table(data, colWidths=widths or [2.4 * inch, 4.0 * inch])
+    table = Table(data, colWidths=widths)
     table.setStyle(TableStyle(table_style(FONTS, len(data[0]))))
     story.append(table)
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 8))
 
 
 def build() -> str:
-    styles = _styles()
+    S = _styles()
     story: list = []
 
-    # --- Portada ---
+    # ----- Portada -----
     if os.path.isfile(LOGO_DARK):
         logo = Image(LOGO_DARK)
-        ratio = (2.2 * inch) / logo.imageWidth
-        logo.drawWidth = 2.2 * inch
+        ratio = (2.0 * inch) / logo.imageWidth
+        logo.drawWidth = 2.0 * inch
         logo.drawHeight = logo.imageHeight * ratio
         logo.hAlign = "CENTER"
-        story.append(Spacer(1, 1.0 * inch))
+        story.append(Spacer(1, 0.7 * inch))
         story.append(logo)
-    story.append(Spacer(1, 0.4 * inch))
-    _p(story, styles["title"], "Tu LLM esta sangrando dinero<br/>y Python puede pararlo")
-    story.append(Spacer(1, 0.15 * inch))
-    _p(
-        story, styles["subtitle"],
-        "Taller PyCon Colombia &middot; Observabilidad de LLM con Python + Elastic",
-    )
-    story.append(Spacer(1, 0.1 * inch))
-    _p(story, styles["subtitle"], "Ponente: Roberto Bedoya")
-    story.append(Spacer(1, 0.3 * inch))
-    _p(story, styles["body"],
-       "<para alignment='center'>Guia del asistente (Parte 3 &mdash; Hands-on).<br/>"
-       "La teoria y la demo en vivo las hace el ponente; tu construyes el torniquete.</para>")
+    story.append(Spacer(1, 0.35 * inch))
+    _p(story, S["title"], "Tu LLM está sangrando dinero<br/>y Python puede pararlo")
+    story.append(Spacer(1, 0.12 * inch))
+    _p(story, S["subtitle"],
+       "Taller PyCon Colombia · Observabilidad de LLM con Python + Elastic")
+    _p(story, S["subtitle"], "Ponente: Roberto Bedoya · NowBit")
+    story.append(Spacer(1, 0.25 * inch))
+    _p(story, S["center"],
+       "<b>Guía del asistente — Parte 3 (Hands-on)</b><br/>"
+       "Síguela bloque a bloque mientras construyes.<br/>"
+       "La teoría corta y la demo en vivo las hace el ponente.")
+    story.append(Spacer(1, 0.2 * inch))
+    _p(story, S["note"],
+       "<b>Cómo usar esta guía:</b> objetivo → pasos → TODO → comando → checkpoint. "
+       "Si te trabas, usa el atajo del bloque (<b>mock</b> o "
+       "<font face='Courier'>git switch solution</font>). "
+       "Levanta la mano: el ponente circula para ayudarte.")
     story.append(PageBreak())
 
-    # --- Como esta organizado el taller ---
-    _p(story, styles["h1"], "Como esta organizado el taller (120 min)")
+    # ----- Organización -----
+    _p(story, S["h1"], "Cómo está organizado el taller (120 min)")
+    _rule(story)
+    _p(story, S["body"],
+       "La mayor parte del tiempo es <b>práctica (~70%)</b>. La teoría es corta: "
+       "contexto de negocio (plata + seguridad) y el decorador Python como solución "
+       "elegante, no invasiva y fácil de integrar.")
     _table(story, [
-        ["Parte", "Que pasa", "Tu rol"],
-        ["1. Teoria (~32 min)", "Presentacion: diagnostico de los 3 sangrados", "Escuchas"],
-        ["2. Demo (~8 min)", "El ponente corre un LLM local y lo muestra en Kibana", "Observas"],
-        ["3. Hands-on (~65 min)", "Completas TODOs con mock (+ Elastic opcional)", "Construyes"],
-        ["4. Cierre (~15 min)", "Q&A, rezagados y camino a produccion", "Preguntas"],
-    ], widths=[1.7 * inch, 2.8 * inch, 1.9 * inch])
-    _p(story, styles["note"],
-       "<b>Importante:</b> no necesitas instalar Ollama ni un modelo local. "
-       "La demo con LLM real la hace el ponente. Tu trabajas en modo <b>mock</b>.")
+        ["Parte", "Tiempo", "Qué pasa", "Tu rol"],
+        ["1. Teoría", "~12 min", "3 sangrados + Python como torniquete", "Escuchas"],
+        ["2. Demo", "~10 min", "LLM local del ponente + Kibana", "Observas"],
+        ["3. Hands-on", "~83 min", "Completas # TODO con mock (+ Elastic opcional)", "Construyes"],
+        ["4. Cierre", "~15 min", "Q&A, rezagados y camino a producción", "Preguntas"],
+    ], widths=[1.15 * inch, 0.85 * inch, 3.0 * inch, 1.15 * inch])
+    _p(story, S["note"],
+       "<b>Importante:</b> no instales Ollama ni un modelo. "
+       "La demo con <font face='Courier'>llama3.2:3b</font> la hace el ponente. "
+       "Tú trabajas en <b>mock</b>. Elastic es opcional.")
 
-    # --- Que vas a construir ---
-    _p(story, styles["h1"], "Que vas a construir")
-    _screenshot(story, styles, "architecture-overview.png", "Diagrama de arquitectura")
-    _p(story, styles["body"],
-       "Un backend en Python que captura lo que hace un LLM, lo indexa en Elastic, "
-       "lo visualiza en Kibana y frena el sangrado con un motor de decision.")
-    _p(story, styles["h2"], "Los 3 sangrados")
-    _bullets(story, styles["bullet"], [
-        "<b>Tokens desperdiciados</b>: prompts inflados, contexto redundante, sin cache.",
-        "<b>Fallos silenciosos</b>: alucinaciones, latencia (p95/p99), errores de API.",
-        "<b>Seguridad</b>: prompt injection (OWASP LLM01), fuga de PII (LLM02, Ley 1581).",
+    _p(story, S["h2"], "Mapa del hands-on — ~83 min")
+    _table(story, [
+        ["Bloque", "Min", "Archivo clave", "TODO"],
+        ["0 · Ambiente", "5", "check_setup.py", "—"],
+        ["1 · Elastic + índice", "12", ".env + schema.py", "#1"],
+        ["2 · Backend que captura", "22", "observer.py", "#2 y #3"],
+        ["3 · Motor de decisión", "22", "decision_engine.py", "#4 #5 #6"],
+        ["4 · Dashboard Kibana", "22", "dashboards/*.ndjson", "—"],
+    ], widths=[1.85 * inch, 0.55 * inch, 2.2 * inch, 1.55 * inch])
+
+    # ----- Qué vas a construir -----
+    _p(story, S["h1"], "Qué vas a construir")
+    _rule(story)
+    _screenshot(story, S, "architecture-overview.png", "Diagrama de arquitectura")
+    _p(story, S["code"],
+       "Simulador LLM ──▶ Backend Python ──▶ Elastic / mock<br/>"
+       "(mock)              (captura + decide)   (índice + Kibana)<br/>"
+       "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"
+       "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br/>"
+       "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"
+       "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br/>"
+       "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"
+       "Motor de decisión<br/>"
+       "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(alerta costo · PII · latencia/calidad)")
+    _p(story, S["h2"], "Los 3 sangrados")
+    _bullets(story, S["bullet"], [
+        "<b>#1 Tokens</b> → costo → <font face='Courier'>cost_alert</font>",
+        "<b>#2 Fallos silenciosos</b> → "
+        "<font face='Courier'>latency_alert</font> + <font face='Courier'>quality_flag</font>",
+        "<b>#3 Seguridad / PII</b> → <font face='Courier'>has_pii</font> + prompt redactado "
+        "(Ley 1581 / OWASP LLM02)",
     ])
+    _p(story, S["body"],
+       "El decorador <b>observa</b>. El motor <b>decide y actúa</b>. "
+       "Cada acción queda en el índice: trazabilidad.")
     story.append(PageBreak())
 
-    # --- Parte 2 (solo observar) ---
-    _p(story, styles["h1"], "Parte 2 &middot; Demo del ponente (solo observas)")
-    _p(story, styles["body"],
-       "El ponente corre <font face='Courier'>python src/demo_live.py</font> en su laptop "
-       "(Ollama o mock) y muestra en Kibana: costo, PII redactada, latencia y calidad.")
-    _bullets(story, styles["bullet"], [
-        "Veras un LLM real (o mock) pasar por la misma tuberia que tu vas a construir.",
-        "No copies credenciales del proyector. No instales modelos en este momento.",
-        "Tu momento llega en la Parte 3 con el modo mock.",
+    # ----- Parte 2 -----
+    _p(story, S["h1"], "Parte 2 · Demo del ponente (solo observas)")
+    _p(story, S["time"], "⏱ ~10 min · No tocas código todavía")
+    _rule(story)
+    _p(story, S["body"],
+       "El ponente corre <font face='Courier'>python src/demo_live.py</font> "
+       "(Ollama o mock) y muestra en Kibana: costo, PII, latencia y calidad.")
+    _bullets(story, S["bullet"], [
+        "Es la misma tubería que vas a construir en mock.",
+        "No copies credenciales del proyector. No instales modelos.",
+        "Cuando diga «abran su terminal», empieza el Bloque 0.",
     ])
 
-    # --- Bloque 0 ---
-    _p(story, styles["h1"], "Parte 3 &middot; Bloque 0 &mdash; Verificacion de ambiente")
-    _p(story, styles["body"], "Todo el hands-on funciona en modo <b>mock</b> sin credenciales.")
-    _p(story, styles["code"],
+    # ===== BLOQUE 0 =====
+    _p(story, S["h1"], "Bloque 0 · Verificación de ambiente")
+    _p(story, S["time"], "⏱ ~5 min · Sin TODO")
+    _rule(story)
+    _p(story, S["body"],
+       "<b>Objetivo:</b> entorno listo. El taller funciona en <b>mock</b> sin credenciales.")
+    _p(story, S["h2"], "Pasos")
+    _p(story, S["code"],
        "python -m venv .venv<br/>"
+       "# Windows: .venv\\Scripts\\activate<br/>"
+       "# macOS/Linux: source .venv/bin/activate<br/>"
        "pip install -r requirements.txt<br/>"
        "cp .env.example .env<br/>"
+       "# PowerShell: Copy-Item .env.example .env<br/>"
        "python check_setup.py")
-    _check(story, styles["check"], "deberias ver [ OK ] en Python y dependencias del nucleo.")
-    _p(story, styles["note"],
-       "Si algo falla, usa la rama <b>mock-only</b>: git switch mock-only (plan B sin Elastic).")
-
-    # --- Bloque 1 ---
-    _p(story, styles["h1"], "Bloque 1 &middot; Elastic Cloud y el indice")
-    _bullets(story, styles["bullet"], [
-        "Crea un deployment <b>Hosted</b> (Elasticsearch + Kibana), no un proyecto Serverless "
-        "de Observability: ahi no hay Cloud ID clasico.",
-        "Copia el <b>Cloud ID</b> (Deployment &gt; Manage) y crea una <b>API Key</b> "
-        "(Kibana &gt; Stack Management &gt; Security &gt; API Keys).",
-    ])
-    _p(story, styles["h2"], "TODO #1 &middot; Credenciales en .env")
-    _p(story, styles["code"], "ELASTIC_CLOUD_ID=...<br/>ELASTIC_API_KEY=...")
-    _screenshot(story, styles, "elastic-credentials.png", "Donde encontrar Cloud ID y API Key")
-    _check(story, styles["check"], "el indice 'llm-observability' aparece en Kibana con su mapping.")
-    _p(story, styles["note"],
-       "Sin Elastic? Sigue en mock: los eventos se imprimen en consola. No te detengas.")
+    _check(story, S["check"],
+           "<font face='Courier'>[ OK ]</font> en Python y dependencias del núcleo.")
+    _p(story, S["note"],
+       "<b>Atajo:</b> si algo falla → "
+       "<font face='Courier'>git switch mock-only</font> y sigue. "
+       "No te quedes atrás por Docker o Elastic.")
     story.append(PageBreak())
 
-    # --- Bloque 2 ---
-    _p(story, styles["h1"], "Bloque 2 &middot; El backend que captura")
-    _p(story, styles["body"],
-       "El decorador observador envuelve la llamada al LLM y captura todo sin cambiar su logica.")
-    _p(story, styles["h2"], "TODO #2 &middot; Tokens y costo (src/observer.py)")
-    _p(story, styles["body"],
-       "Calcula prompt_tokens, completion_tokens, total_tokens y cost_usd con "
-       "estimate_cost(provider, model, ...) de pricing.py.")
-    _p(story, styles["h2"], "TODO #3 &middot; Armar el documento e indexar")
-    _p(story, styles["body"],
-       "Completa el documento con el esquema canonico (schema.py) mapeando los campos de "
-       "'decision' y llama a self.client.index_event(doc).")
-    _p(story, styles["code"], "python src/run_simulation.py")
-    _check(story, styles["check"], "los documentos llegan a Elastic (o al mock) con cost_usd &gt; 0.")
-
-    # --- Bloque 3 ---
-    _p(story, styles["h1"], "Bloque 3 &middot; El motor que frena el sangrado")
-    _bullets(story, styles["bullet"], [
-        "<b>TODO #4</b>: si el costo acumulado supera el umbral &rarr; cost_alert.",
-        "<b>TODO #5</b>: detecta PII (email/telefono/cedula), marca has_pii y redacta el prompt.",
-        "<b>TODO #6</b>: latency_alert por latencia alta y quality_flag por baja calidad.",
+    # ===== BLOQUE 1 =====
+    _p(story, S["h1"], "Bloque 1 · Elastic Cloud y el índice")
+    _p(story, S["time"], "⏱ ~12 min · TODO #1")
+    _rule(story)
+    _p(story, S["body"],
+       "<b>Objetivo:</b> (opcional) conectar Elastic Hosted y dejar listo el índice "
+       "<font face='Courier'>llm-observability</font>. Sin Elastic, sigues en mock.")
+    _p(story, S["h2"], "Pasos (si usas Elastic)")
+    _bullets(story, S["bullet"], [
+        "Crea un deployment <b>Hosted</b> (Elasticsearch + Kibana), "
+        "<b>no</b> Serverless Observability (ahí no hay Cloud ID clásico).",
+        "Copia el <b>Cloud ID</b> (Deployment → Manage).",
+        "Crea una <b>API Key</b> (Kibana → Stack Management → Security → API Keys).",
     ])
-    _p(story, styles["code"], "python src/run_simulation.py")
-    _check(story, styles["check"],
-           "las consultas problematicas se detectan: PII, latencia y baja calidad marcadas.")
+    _p(story, S["h2"], "TODO #1 · Credenciales en .env")
+    _p(story, S["code"],
+       "ELASTIC_CLOUD_ID=...tu cloud id...<br/>"
+       "ELASTIC_API_KEY=...tu api key...<br/>"
+       "ELASTIC_INDEX=llm-observability")
+    _p(story, S["body"],
+       "Los nombres de campo del índice están en "
+       "<font face='Courier'>src/schema.py</font> (esquema canónico). "
+       "No los renombres: código, índice y Kibana hablan el mismo idioma.")
+    _screenshot(story, S, "elastic-credentials.png", "Dónde encontrar Cloud ID y API Key")
+    _check(story, S["check"],
+           "con Elastic: el índice aparece en Kibana. Sin Elastic: al correr la simulación "
+           "verás líneas <font face='Courier'>[mock] Evento #...</font> en consola.")
+    _p(story, S["note"],
+       "<b>Atajo:</b> sin Elastic o sin tiempo → deja .env sin credenciales y sigue. "
+       "El cliente mock usa la misma interfaz.")
     story.append(PageBreak())
 
-    # --- Bloque 4 ---
-    _p(story, styles["h1"], "Bloque 4 &middot; El dashboard en Kibana")
-    _p(story, styles["h2"], "Paso A &middot; Data view (obligatorio)")
-    _bullets(story, styles["bullet"], [
-        "Stack Management &gt; Data Views &gt; Create data view.",
-        "Index pattern: <b>llm-observability</b> &middot; Timestamp field: <b>timestamp</b>.",
-        "Abre Discover, rango <b>Last 24 hours</b>, y confirma que ves tus documentos.",
+    # ===== BLOQUE 2 =====
+    _p(story, S["h1"], "Bloque 2 · El backend que captura")
+    _p(story, S["time"], "⏱ ~22 min · TODO #2 y #3 · Archivo: src/observer.py")
+    _rule(story)
+    _p(story, S["body"],
+       "<b>Objetivo:</b> el decorador envuelve la llamada al LLM, calcula tokens/costo "
+       "y arma el documento. <b>No reescribe</b> el LLM: es elegante y no invasivo.")
+    _p(story, S["body"],
+       "El ponente abrirá en proyector: "
+       "<font face='Courier'>simulate()</font>, "
+       "<font face='Courier'>estimate_cost()</font> y "
+       "<font face='Courier'>observe()</font>. Luego tú completas.")
+    _p(story, S["h2"], "TODO #2 · Tokens y costo")
+    _p(story, S["body"],
+       "En <font face='Courier'>Observer.process</font>: calcula "
+       "<font face='Courier'>prompt_tokens</font>, "
+       "<font face='Courier'>completion_tokens</font>, "
+       "<font face='Courier'>total_tokens</font> y "
+       "<font face='Courier'>cost_usd</font>.")
+    _bullets(story, S["bullet"], [
+        "Pista: <font face='Courier'>count_tokens(...)</font> si el mock no reporta tokens.",
+        "Pista: <font face='Courier'>estimate_cost(provider, model, ...)</font> en "
+        "<font face='Courier'>pricing.py</font>.",
+        "Fórmula: (tok_in/1000)×precio_in + (tok_out/1000)×precio_out.",
     ])
-    _p(story, styles["h2"], "Paso B &middot; Los 4 paneles")
-    _bullets(story, styles["bullet"], [
-        "Panel 1: costo en el tiempo (line) &mdash; Sum <font face='Courier'>cost_usd</font>.",
-        "Panel 2: tokens por modelo (bar) &mdash; Sum <font face='Courier'>total_tokens</font> "
-        "+ Terms <font face='Courier'>model</font>.",
-        "Panel 3: latencia p95 (metric) &mdash; Percentile 95 de "
-        "<font face='Courier'>latency_ms</font>.",
-        "Panel 4: flags (tabla) &mdash; Count + Terms "
-        "<font face='Courier'>quality_flag</font> / <font face='Courier'>has_pii</font>.",
-    ])
-    _p(story, styles["h2"], "Atajo de tiempo")
-    _p(story, styles["body"],
-       "Importa <font face='Courier'>dashboards/llm_observability.ndjson</font> "
-       "(Stack Management &gt; Saved Objects &gt; Import, overwrite ON). "
-       "Abre el dashboard <b>Observabilidad de LLM - NowBit</b> (no crees uno vacio). "
-       "Detalle: <font face='Courier'>dashboards/README.md</font>.")
-    _p(story, styles["note"],
-       "Si ves <i>indexPatternLoad requires the id argument</i>: falta el Data view. "
-       "Crearlo (Paso A) y armar los paneles a mano (Paso B).")
-    _screenshot(story, styles, "kibana-dashboard.png", "Dashboard final con tus datos")
-    _check(story, styles["check"], "ves tu propio dashboard con TUS datos de simulacion.")
+    _p(story, S["h2"], "TODO #3 · Armar el documento e indexar")
+    _p(story, S["body"],
+       "Completa el dict con el esquema canónico. Mapea los campos de "
+       "<font face='Courier'>decision</font>. Usa "
+       "<font face='Courier'>decision.redacted_prompt</font> como "
+       "<font face='Courier'>prompt</font>. Llama a "
+       "<font face='Courier'>self.client.index_event(doc)</font>.")
+    _p(story, S["code"], "python src/run_simulation.py")
+    _check(story, S["check"],
+           "eventos indexados (Elastic o mock) con <font face='Courier'>cost_usd &gt; 0</font>. "
+           "En consola pueden aparecer flechas "
+           "<font face='Courier'>→ [PII]</font> / "
+           "<font face='Courier'>→ [COSTO]</font> (acciones del motor).")
+    _p(story, S["note"],
+       "<b>Atajo:</b> <font face='Courier'>git switch solution</font> y sigue el hilo visual. "
+       "Luego vuelve a <font face='Courier'>main</font> si quieres reintentar los TODO.")
+    story.append(PageBreak())
 
-    # --- Atajos ---
-    _p(story, styles["h1"], "Atajos de seguridad de tiempo")
+    # ===== BLOQUE 3 =====
+    _p(story, S["h1"], "Bloque 3 · El motor que frena el sangrado")
+    _p(story, S["time"], "⏱ ~22 min · TODO #4 #5 #6 · Archivo: src/decision_engine.py")
+    _rule(story)
+    _p(story, S["body"],
+       "<b>Objetivo:</b> Python no solo observa: <b>decide y actúa</b>. "
+       "Este es el corazón del título del taller.")
+    _p(story, S["body"],
+       "El ponente recorrerá <font face='Courier'>evaluate()</font> en proyector. "
+       "Tú completas las 3 reglas:")
     _table(story, [
-        ["Si vas atrasado en...", "Atajo disponible"],
-        ["Bloque 1 (Elastic)", "Quedate en mock; no bloquea el resto"],
-        ["Bloque 2 (backend)", "Rama solution: git switch solution"],
-        ["Bloque 4 (dashboard)", "Importar el .ndjson pre-armado"],
-        ["Todo el lab", "Seguir el hilo en la rama solution"],
+        ["TODO", "Sangrado", "Qué hacer"],
+        ["#4", "#1 Tokens", "Acumula cost_usd; si supera el umbral → cost_alert = True"],
+        ["#5", "#3 Seguridad", "Detecta PII con regex; marca has_pii y REDACTA el prompt"],
+        ["#6", "#2 Fallos", "latency_alert si latencia alta; quality_flag si respuesta pobre"],
+    ], widths=[0.7 * inch, 1.2 * inch, 4.3 * inch])
+    _p(story, S["body"],
+       "Umbrales en <font face='Courier'>.env</font>: "
+       "<font face='Courier'>COST_ALERT_THRESHOLD_USD</font> y "
+       "<font face='Courier'>LATENCY_ALERT_MS</font>.")
+    _p(story, S["code"], "python src/run_simulation.py")
+    _check(story, S["check"],
+           "en el resumen: al menos 1 flag de PII, 1 de latencia y 1 de baja calidad. "
+           "En consola: líneas <font face='Courier'>→ [PII] bloqueado y redactado: ...</font>")
+    _p(story, S["note"],
+       "<b>Atajo:</b> mira la solución en "
+       "<font face='Courier'>git switch solution</font> → "
+       "<font face='Courier'>src/decision_engine.py</font>. "
+       "El checkpoint es ver las <b>acciones</b>, no solo «corrió sin error».")
+    story.append(PageBreak())
+
+    # ===== BLOQUE 4 =====
+    _p(story, S["h1"], "Bloque 4 · El dashboard en Kibana")
+    _p(story, S["time"], "⏱ ~22 min · Sin TODO de código")
+    _rule(story)
+    _p(story, S["body"],
+       "<b>Objetivo:</b> ver tus datos: costo, tokens, latencia y flags. "
+       "Lo que Python escribió, Kibana lo muestra.")
+    _p(story, S["note"],
+       "Si estás solo en mock (sin Elastic), este bloque es opcional: "
+       "la consola ya mostró las decisiones. Si tienes Elastic, sigue.")
+
+    _p(story, S["h2"], "Paso A · Data view (una vez)")
+    _bullets(story, S["bullet"], [
+        "Stack Management → Data Views → Create data view.",
+        "Index pattern: <b>llm-observability</b> · Timestamp field: <b>timestamp</b>.",
+        "Discover → rango <b>Last 24 hours</b> → confirma tus documentos.",
+        "Si acabas de recrear el índice: Refresh field list en el Data view.",
     ])
 
-    # --- Errores ---
-    _p(story, styles["h1"], "Errores comunes y solucion")
+    _p(story, S["h2"], "Paso B · Importar el dashboard (ruta recomendada)")
+    _bullets(story, S["bullet"], [
+        "Stack Management → Saved Objects → Import.",
+        "Archivo: <font face='Courier'>dashboards/llm_observability.ndjson</font>.",
+        "Activa <b>Overwrite</b> / conflicto: overwrite.",
+        "Abre el dashboard <b>Observabilidad de LLM - NowBit</b> "
+        "(no crees un dashboard vacío).",
+    ])
+    _p(story, S["body"],
+       "Detalle extra: <font face='Courier'>dashboards/README.md</font>. "
+       "Si el import falla, arma paneles con Lens "
+       "(ver <font face='Courier'>dashboards/CREAR_AHORA.md</font>).")
+    _p(story, S["h2"], "Qué deberías ver en el dashboard")
+    _bullets(story, S["bullet"], [
+        "Costo total / costo en el tiempo (<font face='Courier'>cost_usd</font>).",
+        "Tokens por modelo (<font face='Courier'>total_tokens</font>).",
+        "Latencia (p95 de <font face='Courier'>latency_ms</font>).",
+        "Flags de seguridad / calidad (<font face='Courier'>has_pii</font>, "
+        "<font face='Courier'>quality_flag</font>).",
+    ])
+    _screenshot(story, S, "kibana-dashboard.png", "Dashboard final con tus datos")
+    _check(story, S["check"],
+           "tu dashboard (o Discover) muestra TUS eventos de la simulación "
+           "con costo, tokens y flags.")
+    story.append(PageBreak())
+
+    # ----- Atajos -----
+    _p(story, S["h1"], "Atajos de seguridad de tiempo")
+    _rule(story)
     _table(story, [
-        ["Sintoma", "Solucion"],
-        ["ModuleNotFoundError", "pip install -r requirements.txt en el venv activo"],
-        ["No conecta a Elastic", "Usa Hosted + Cloud ID; sigue en mock si falla"],
-        ["cost_usd = 0", "TODO #2 (observer) o Ollama (precio local = 0, es normal)"],
-        ["No detecta PII", "Falta completar el TODO #5 en decision_engine.py"],
-        ["Dashboard vacio / indexPatternLoad", "Crea Data view llm-observability + timestamp; Discover 24h"],
-        ["Quiero Ollama", "Opcional DESPUES del taller: LLM_PROVIDER=ollama en .env"],
-    ])
+        ["Si vas atrasado en…", "Atajo"],
+        ["Bloque 1 (Elastic)", "Quédate en mock; no bloquea el resto"],
+        ["Bloque 2 (backend)", "git switch solution y sigue el hilo"],
+        ["Bloque 3 (motor)", "Abre decision_engine.py en solution"],
+        ["Bloque 4 (dashboard)", "Importa el .ndjson; Data view con timestamp"],
+        ["Todo el lab", "Rama solution + consola / Kibana del ponente"],
+    ], widths=[2.2 * inch, 4.0 * inch])
 
-    # --- Parte 4 ---
-    _p(story, styles["h1"], "Parte 4 &middot; De laboratorio a produccion")
-    _bullets(story, styles["bullet"], [
-        "Cambiar a un LLM real (OpenAI/Anthropic/Bedrock/Ollama) es cambiar el provider "
-        "en .env (y, si aplica, una sola funcion).",
-        "En produccion: volumen, seguridad de credenciales, retencion y APM + OpenTelemetry.",
-        "Recursos: repo del taller, documentacion de Elastic y la comunidad.",
+    # ----- Errores -----
+    _p(story, S["h1"], "Errores comunes y solución")
+    _rule(story)
+    _table(story, [
+        ["Síntoma", "Solución"],
+        ["ModuleNotFoundError", "pip install -r requirements.txt (venv activo)"],
+        ["No conecta a Elastic", "Usa Hosted + Cloud ID; o sigue en mock"],
+        ["cost_usd = 0 en mock", "Completa TODO #2 en observer.py"],
+        ["No detecta PII", "Completa TODO #5 en decision_engine.py"],
+        ["Dashboard vacío", "Data view + Last 24h + Refresh fields"],
+        ["indexPatternLoad…", "Falta Data view; créalo y reimporta o usa Lens"],
+        ["Quiero Ollama", "Opcional DESPUÉS: LLM_PROVIDER=ollama, OLLAMA_MODEL=llama3.2:3b"],
+    ], widths=[2.0 * inch, 4.2 * inch])
+
+    # ----- Parte 4 -----
+    _p(story, S["h1"], "Parte 4 · De laboratorio a producción")
+    _rule(story)
+    _bullets(story, S["bullet"], [
+        "Cambiar de mock a OpenAI / Anthropic / Bedrock / Ollama = el "
+        "<font face='Courier'>provider</font> en <font face='Courier'>.env</font>.",
+        "En producción: secretos, retención, volumen, APM + OpenTelemetry.",
+        "El decorador sigue siendo el mismo patrón: observar sin reescribir el LLM.",
     ])
-    _p(story, styles["subtitle"], "Hoy dejaste de operar a ciegas.")
+    story.append(Spacer(1, 0.25 * inch))
+    _p(story, S["subtitle"], "Hoy dejaste de operar a ciegas.")
 
     _render(story)
     return OUTPUT
@@ -312,9 +454,10 @@ def build() -> str:
 def _render(story):
     doc = BaseDocTemplate(
         OUTPUT, pagesize=LETTER,
-        leftMargin=0.8 * inch, rightMargin=0.8 * inch,
-        topMargin=0.9 * inch, bottomMargin=0.9 * inch,
-        title="Tutorial - Taller PyCon", author="Roberto Bedoya / NowBit",
+        leftMargin=0.75 * inch, rightMargin=0.75 * inch,
+        topMargin=0.85 * inch, bottomMargin=0.85 * inch,
+        title="Tutorial - Taller PyCon",
+        author="Roberto Bedoya / NowBit",
     )
     frame = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="main")
     callback = make_page_callback(LOGO_DARK, FONTS)
