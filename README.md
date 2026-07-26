@@ -86,7 +86,6 @@ Todo el taller **funciona en modo `mock`** sin credenciales, sin Ollama y sin El
 | `dashboards/llm_observability.ndjson` | Dashboard de Kibana (import directo) |
 | `dashboards/README.md` | Cómo importar el dashboard y crear el Data view |
 | `TUTORIAL.pdf` | Guía paso a paso (entregable clave) |
-| `brand/` | Identidad visual NowBit |
 
 ## Ramas
 
@@ -101,10 +100,3 @@ Si te atrasas: `git switch solution` y sigue el hilo visual. Detalle de atajos e
 ## De laboratorio a producción
 
 Cambiar a un LLM real (OpenAI, Anthropic, Bedrock, Ollama) es cambiar el `provider` en `.env`. En producción cambian el volumen, la seguridad de credenciales, la retención de datos y conviene APM nativo + OpenTelemetry. El patrón del decorador se mantiene.
-
-## Regenerar documentación
-
-```bash
-python docs/build_diagram.py   # diagrama de arquitectura (si aplica)
-python docs/build_tutorial.py  # TUTORIAL.pdf
-```
